@@ -41,7 +41,9 @@ async function shotsFileUrl(name) {
     try {
         const imgDir = await dirHandle.getDirectoryHandle('img');
         const file = await (await imgDir.getFileHandle(name)).getFile();
-        return URL.createObjectURL(file);
+        const url = URL.createObjectURL(file);
+        if (typeof annotRegister === 'function') annotRegister(url, name); // annotate.js
+        return url;
     } catch (e) { console.warn('Image not found:', name); return null; }
 }
 function shotsRevokeAll() { shotsSt.items.forEach(it => { if (it.url) URL.revokeObjectURL(it.url); }); }
@@ -64,6 +66,7 @@ function shotsFormClosed() {
     const items = shotsSt.items;
     setTimeout(() => { if (!shotsSt.open) items.forEach(it => { if (it.url) URL.revokeObjectURL(it.url); }); }, 400);
     shotsSt.items = []; shotsSt.removed = [];
+    if (typeof annotStageSync === 'function') annotStageSync();
 }
 
 // A new image (compressed blob) for the open form. false when the trade is full.
@@ -108,7 +111,10 @@ async function shotsSave(tradeId) {
     for (const it of shotsSt.items.slice().reverse()) { // on disk oldest first, the latest last
         if (it.file) { names.push(it.file); continue; }
         const name = `trade_${tradeId}_${Date.now()}${k ? `_${k}` : ''}.webp`; k++;
-        try { await saveImageToDir(it.blob, name); it.file = name; names.push(name); }
+        try {
+            await saveImageToDir(it.blob, name); it.file = name; names.push(name);
+            if (typeof annotBlobSaved === 'function') await annotBlobSaved(it.url, name); // drawings made before the save
+        }
         catch (e) { console.error(e); failed++; }
     }
     if (failed) showToast(failed === 1 ? 'A screenshot could not be saved; the trade is saved without it.' : `${failed} screenshots could not be saved; the trade is saved without them.`, 'error');
@@ -135,6 +141,7 @@ function shotsRender() {
     const inStage = a && a.closest && a.closest('#shots-stage'), inStrip = a && a.closest && a.closest('#shots-strip');
     const was = (inStage || inStrip) ? { go: a.dataset.shotsGo, pick: a.dataset.shotsPick !== undefined, where: inStage ? '#shots-stage' : '#shots-strip' } : null;
     shotsStage(); shotsStrip();
+    if (typeof annotStageSync === 'function') annotStageSync(); // the drawing tools follow the screenshot shown
     if (was && !document.activeElement.closest('#shots-stage, #shots-strip')) {
         const root = document.querySelector(was.where); if (!root) return;
         const next = (was.go && root.querySelector(`[data-shots-go="${was.go}"]:not([disabled])`))
@@ -155,15 +162,19 @@ function shotsStage() {
         return;
     }
     const at = shotsSt.at, it = shotsSt.items[at], latest = at === 0, no = n - at; // number = order taken
+    // With the drawing tools (annotate.js) the arrows sit beside the thumbnails, so nothing lies on the chart
+    const inl = typeof annotOn === 'function' && annotOn();
+    const arrowL = `<button type="button" class="shots-arrow is-left${inl ? ' is-inline' : ''}" data-shots-go="-1" aria-label="Newer screenshot" ${latest ? 'disabled' : ''}>${SHOTS_I.left}</button>`;
+    const arrowR = `<button type="button" class="shots-arrow is-right${inl ? ' is-inline' : ''}" data-shots-go="1" aria-label="Older screenshot" ${at === n - 1 ? 'disabled' : ''}>${SHOTS_I.right}</button>`;
     st.innerHTML = `
         <div class="shots-head"><span class="shots-title">${escapeHTML(shotsLabel())}</span><span class="shots-count">Screenshot ${no} of ${n}${latest ? ' · <b>latest</b>' : ''}</span>
             ${it.url ? `<button type="button" class="shots-enlarge" data-shots-enlarge>${SHOTS_I.expand}Enlarge</button>` : ''}</div>
         <div class="shots-frame">
-            ${n > 1 ? `<button type="button" class="shots-arrow is-left" data-shots-go="-1" aria-label="Newer screenshot" ${latest ? 'disabled' : ''}>${SHOTS_I.left}</button>` : ''}
+            ${n > 1 && !inl ? arrowL : ''}
             ${it.url ? `<img src="${it.url}" alt="Screenshot ${no} of ${n}" data-shots-enlarge>` : `<div class="shots-missing">This screenshot is not in the img folder of your journal.</div>`}
-            ${n > 1 ? `<button type="button" class="shots-arrow is-right" data-shots-go="1" aria-label="Older screenshot" ${at === n - 1 ? 'disabled' : ''}>${SHOTS_I.right}</button>` : ''}
+            ${n > 1 && !inl ? arrowR : ''}
         </div>
-        ${n > 1 ? `<div class="shots-thumbs" role="group" aria-label="Screenshots">${shotsSt.items.map((x, i) => `<button type="button" class="shots-thumb${i === at ? ' is-on' : ''}" data-shots-pick="${i}" aria-label="Screenshot ${n - i}${i === 0 ? ' (latest)' : ''}" aria-pressed="${i === at}">${x.url ? `<img src="${x.url}" alt="">` : ''}</button>`).join('')}</div>` : ''}
+        ${n > 1 ? `<div class="shots-thumbs" role="group" aria-label="Screenshots">${inl ? arrowL : ''}${shotsSt.items.map((x, i) => `<button type="button" class="shots-thumb${i === at ? ' is-on' : ''}" data-shots-pick="${i}" aria-label="Screenshot ${n - i}${i === 0 ? ' (latest)' : ''}" aria-pressed="${i === at}">${x.url ? `<img src="${x.url}" alt="">` : ''}</button>`).join('')}${inl ? arrowR : ''}</div>` : ''}
         <p class="shots-hint">${n > 1 ? `${shotsKbd(A)} ${shotsKbd('←')} ${shotsKbd('→')} newer / older while you fill in the form` : 'Paste or capture another screenshot to add it'}</p>`;
 }
 
@@ -213,11 +224,15 @@ function shotsViewerRender() {
     if (!bar) { bar = document.createElement('div'); bar.id = 'shots-viewer'; imageViewerModal.appendChild(bar); }
     enlargedImage.src = urls[at];
     enlargedImage.alt = `Screenshot ${n - at} of ${n}`;
+    // With the drawing tools (annotate.js) the arrows sit beside the thumbnails
+    const inl = typeof annotOn === 'function' && annotOn();
+    const arrowL = `<button type="button" class="shots-varrow is-left${inl ? ' is-inline' : ''}" data-shots-vgo="-1" aria-label="Newer screenshot" ${at === 0 ? 'disabled' : ''}>${SHOTS_I.left}</button>`;
+    const arrowR = `<button type="button" class="shots-varrow is-right${inl ? ' is-inline' : ''}" data-shots-vgo="1" aria-label="Older screenshot" ${at === n - 1 ? 'disabled' : ''}>${SHOTS_I.right}</button>`;
     bar.innerHTML = `
-        <button type="button" class="shots-varrow is-left" data-shots-vgo="-1" aria-label="Newer screenshot" ${at === 0 ? 'disabled' : ''}>${SHOTS_I.left}</button>
-        <button type="button" class="shots-varrow is-right" data-shots-vgo="1" aria-label="Older screenshot" ${at === n - 1 ? 'disabled' : ''}>${SHOTS_I.right}</button>
+        ${inl ? '' : arrowL + arrowR}
         <div class="shots-vfoot"><span class="shots-vcap">${label ? `${escapeHTML(label)} · ` : ''}${n - at} / ${n}${at === 0 ? ' · latest' : ''}</span>
-            <div class="shots-vthumbs" role="group" aria-label="Screenshots">${urls.map((u, i) => `<button type="button" class="shots-thumb${i === at ? ' is-on' : ''}" data-shots-vpick="${i}" aria-label="Screenshot ${n - i}${i === 0 ? ' (latest)' : ''}" aria-pressed="${i === at}"><img src="${u}" alt=""></button>`).join('')}</div></div>`;
+            <div class="shots-vthumbs" role="group" aria-label="Screenshots">${inl ? arrowL : ''}${urls.map((u, i) => `<button type="button" class="shots-thumb${i === at ? ' is-on' : ''}" data-shots-vpick="${i}" aria-label="Screenshot ${n - i}${i === 0 ? ' (latest)' : ''}" aria-pressed="${i === at}"><img src="${u}" alt=""></button>`).join('')}${inl ? arrowR : ''}</div></div>`;
+    if (typeof annotViewerSync === 'function') annotViewerSync(); // the drawing tools follow the screenshot shown
     if (had) {
         let next = null;
         if (hadPick) next = bar.querySelector(`[data-shots-vpick="${at}"]`);
@@ -262,6 +277,7 @@ function shotsOpenTrade(imgEl) {
 // ---------- cards and rows: how many screenshots ----------
 function shotsDecorate() {
     if (!shotsActive()) return;
+    if (typeof annotDecorate === 'function') setTimeout(annotDecorate, 0); // mark for screenshots with drawings (annotate.js), after the count badges
     document.querySelectorAll('#trades-list [data-trade-id]').forEach(el => {
         const t = appData.trades.find(x => x.id === el.dataset.tradeId);
         const n = tradeShotFiles(t).length;
@@ -343,6 +359,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!imageViewerModal.classList.contains('active')) return;
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        // A selected drawing or a text being typed gets the arrow keys (annotate.js)
+        if (typeof annotKeysBusy === 'function' && annotKeysBusy()) return;
         e.preventDefault(); e.stopPropagation();
         if (shotsView.urls.length < 2) return;
         shotsViewerGo(shotsView.at + (e.key === 'ArrowLeft' ? -1 : 1));
