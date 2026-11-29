@@ -707,6 +707,8 @@ async function openTradeModal(tradeId = null) {
             onEscape: () => {
                 // Esc in a tag field, a question or Find first; then edit mode ends; then the form closes (tags.js)
                 if (typeof tagsEscape === 'function' && tagsEscape()) return;
+                // A text, panel, tool or selection of the drawing tools on the screenshot (annotate.js)
+                if (typeof annotEscape === 'function' && annotEscape('stage')) return;
                 if (typeof tfState !== 'undefined' && tfState && tfState.edit && typeof tfTagsEdit === 'function') { tfTagsEdit(tfState.edit, false); return; }
                 closeModal();
             }, passKeys: true, initialFocus: tradeModal.querySelector('.modal-content')

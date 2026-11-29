@@ -739,6 +739,7 @@ async function getImageUrl(filename) {
         const file = await fileHandle.getFile();
         const url = URL.createObjectURL(file);
         activeObjectUrls.push(url);
+        if (typeof annotRegister === 'function') annotRegister(url, filename); // annotate.js: which file this picture is
         return url;
     } catch(e) {
         console.warn("Image not found:", filename);
@@ -763,6 +764,8 @@ async function deleteImageFromDir(filename) {
     } catch(e) {
         console.warn("Could not delete image or already deleted:", filename);
     }
+    // The drawings of this screenshot go with it (annotate.js)
+    if (typeof annotImageDeleted === 'function') await annotImageDeleted(filename);
 }
 
 function revokeObjectUrls() {
@@ -776,12 +779,15 @@ function openImageViewer(src) {
     enlargedImage.src = src;
     imageViewerModal.classList.add('active');
     if (!imageViewerRelease && typeof appDialogTrap === 'function') {
-        imageViewerRelease = appDialogTrap(imageViewerModal, { onEscape: closeImageViewer, initialFocus: imageViewerClose });
+        // Esc first ends a text, a panel, a tool or a selection of the drawing tools (annotate.js)
+        imageViewerRelease = appDialogTrap(imageViewerModal, { onEscape: () => { if (typeof annotEscape === 'function' && annotEscape('viewer')) return; closeImageViewer(); }, initialFocus: imageViewerClose });
     }
+    if (typeof annotViewerSync === 'function') annotViewerSync();
 }
 
 function closeImageViewer() {
     imageViewerModal.classList.remove('active');
+    if (typeof annotViewerClosed === 'function') annotViewerClosed();
     if (typeof shotsViewerReset === 'function') setTimeout(() => { if (!imageViewerModal.classList.contains('active')) shotsViewerReset(); }, 300);
     if (imageViewerRelease) { const release = imageViewerRelease; imageViewerRelease = null; release(); }
 }

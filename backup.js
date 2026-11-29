@@ -114,6 +114,8 @@ async function backupWrite(reason, texts) {
         bytes += texts[f].length;
     }
     try { const t = JSON.parse(texts['vwap-journal.json'] || '[]'); trades = Array.isArray(t) ? t.length : (t.trades || []).length; } catch (e) {}
+    // The drawings on the screenshots (annotate.js): small, so they are kept; the screenshots themselves are not
+    if (typeof annotBackupCopy === 'function') { try { await annotBackupCopy(dir); } catch (e) { console.warn('Drawings not in this backup', e); } }
     await backupWriteText(dir, 'backup.json', JSON.stringify({ created: new Date().toISOString(), reason, trades, bytes }, null, 2));
     await backupPrune();
     return name;
@@ -262,6 +264,7 @@ async function backupRestore(b, skipConfirm) {
             const text = await backupReadText(b.dir, f);
             if (text !== null) await backupWriteText(dirHandle, f, text);
         }
+        if (typeof annotBackupRestore === 'function') { try { await annotBackupRestore(b.dir); } catch (e) { console.warn('Drawings not restored', e); } }
         journalDamaged = null;
         journalUnreadable = null;
         journalReadOnly = false;
