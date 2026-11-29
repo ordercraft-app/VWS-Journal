@@ -10,7 +10,7 @@ const FEATURES = {
     backup: { on: true, date: 'November 2026', youtube: '' },  // Automatic backups (backup.js)
     scalp: { on: true, date: 'November 2026', youtube: 'u2_p9fE5zF8' },   // Scalping mode, day bar, max losses, multiple screenshots (scalp.js, shots.js)
     tags: { on: true, date: 'November 2026' },  // Improvement: add / rename / remove tags from Add Trade (tags.js); What's new shows it as “Improved”
-    streamdeck: { on: false, date: 'November 2026', youtube: '' }  // Stream Deck icon pack release + Stream Deck page (streamdeck.js); youtube = id of the icon-pack video
+    streamdeck: { on: false, date: 'November 2026', youtube: 'Ar_a4UGm6vE' }  // Stream Deck icon pack release + Stream Deck page (streamdeck.js); youtube = id of the icon-pack video
 };
 
 // --- App State ---

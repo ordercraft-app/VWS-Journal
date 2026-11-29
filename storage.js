@@ -721,9 +721,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// Unsaved changes: let the browser ask before the window closes
+// Unsaved changes: let the browser ask before the window closes, reloads or goes back.
+// Also for an open trade form with changes (inside the app Esc already asks "Discard your changes?").
 window.addEventListener('beforeunload', (e) => {
-    if (journalSaveError || journalSaving) { e.preventDefault(); e.returnValue = ''; }
+    const formOpen = typeof isFormDirty !== 'undefined' && isFormDirty
+        && typeof tradeModal !== 'undefined' && tradeModal && tradeModal.classList.contains('active');
+    if (journalSaveError || journalSaving || formOpen) { e.preventDefault(); e.returnValue = ''; }
 });
 
 // --- Image Handling Logic ---

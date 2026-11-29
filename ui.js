@@ -119,11 +119,12 @@ function formatMultiHierarchy(items) {
     if (!items || items.length === 0) return '<div class="group-primary">-</div>';
     
     const htmls = items.map(item => {
+        // Names are the user's own text (a tag like "Price<VWAP"): always as text, never as HTML
         if (typeof item === 'string') {
-            return `<div class="multi-item"><div class="group-primary">${item}</div></div>`;
+            return `<div class="multi-item"><div class="group-primary">${escapeHTML(item)}</div></div>`;
         }
-        const primary = item.primary || '-';
-        const subs = [item.sub1, item.sub2, item.sub].filter(Boolean).join(' - ');
+        const primary = escapeHTML(item.primary || '-');
+        const subs = [item.sub1, item.sub2, item.sub].filter(Boolean).map(escapeHTML).join(' - ');
         let html = `<div class="group-primary">${primary}</div>`;
         if (subs) html += `<div class="group-secondary">${subs}</div>`;
         return `<div class="multi-item">${html}</div>`;
@@ -745,8 +746,12 @@ tradeModal.addEventListener('mousedown', (e) => {
     }
 });
 
+// One save at a time: a double click (or Alt S twice) used to store a new trade twice, because the form
+// slides away for 0.3 s with the button still under the cursor, and screenshots take a moment to write.
+let tradeSaving = false;
 btnSaveTrade.addEventListener('click', async (e) => {
     e.preventDefault();
+    if (tradeSaving || !tradeModal.classList.contains('active')) return;
     if (!document.getElementById('t-date').value) {
         const hint = document.getElementById('tf-save-hint');
         if (hint) hint.textContent = 'Still needed: Date';
@@ -760,6 +765,8 @@ btnSaveTrade.addEventListener('click', async (e) => {
         return;
     }
 
+    tradeSaving = true;
+    try {
     const tradeId = document.getElementById('trade-id').value || crypto.randomUUID();
     
     // Reviews come from shared links; editing the trade must not drop them
@@ -822,6 +829,7 @@ btnSaveTrade.addEventListener('click', async (e) => {
     await autoSave();
     // Save & next in scalping mode (scalp.js): the next trade starts with the same symbol
     if (typeof scalpAfterSave === 'function') scalpAfterSave(tradeData);
+    } finally { tradeSaving = false; }
 });
 
 btnDeleteTrade.addEventListener('click', async (e) => {

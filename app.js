@@ -114,16 +114,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                     return;
                 }
-                if (e.code === 'KeyC') { // not in the keys list any more (Esc closes); still works
-                    e.preventDefault();
-                    document.getElementById('btn-cancel-modal').click();
-                    return;
-                }
+                // Alt C used to close the form; gone (2026-11-29): on a Mac Option+C types ç. Esc closes.
                 // Alt ← / Alt →: previous / next screenshot next to the form (shots.js); not while typing
-                if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && !isInputFocused && typeof shotsActive === 'function' && shotsActive()) {
-                    e.preventDefault();
-                    shotsGo(e.code === 'ArrowLeft' ? -1 : 1);
-                    return;
+                if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+                    if (!isInputFocused) {
+                        // Also without screenshots: on Windows Alt ← is the browser's Back, which would leave the open form
+                        e.preventDefault();
+                        if (typeof shotsActive === 'function' && shotsActive()) shotsGo(e.code === 'ArrowLeft' ? -1 : 1);
+                        return;
+                    }
+                    // While typing: on a Mac Option ← → moves a word (leave it); on Windows it has no use in a field, only Back / Forward
+                    if (!KEYS_IS_MAC) { e.preventDefault(); return; }
                 }
                 // Not while typing: on a Mac Option+Backspace deletes a word in a field
                 if (!isInputFocused && (e.code === 'Backspace' || e.key === 'Backspace')) {
@@ -224,7 +225,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
 function setupThemeToggle() {
-    const savedTheme = localStorage.getItem('vwap-theme') || 'dark';
+    // Site data can be blocked in the browser: then reading it throws. Without the try the rest of the start-up was skipped.
+    let savedTheme = 'dark';
+    try { savedTheme = localStorage.getItem('vwap-theme') || 'dark'; } catch (e) { /* storage blocked: dark, or the theme from settings.json once the journal loads */ }
     applyTheme(savedTheme);
 
     if (btnThemeToggle) {
@@ -233,7 +236,7 @@ function setupThemeToggle() {
             const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
             applyTheme(newTheme);
             
-            localStorage.setItem('vwap-theme', newTheme);
+            try { localStorage.setItem('vwap-theme', newTheme); } catch (e) { /* storage blocked or full: the theme still switches and is saved in settings.json */ }
             if (appData && appData.settings) {
                 appData.settings.theme = newTheme;
                 autoSave();
