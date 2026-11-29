@@ -5,7 +5,9 @@
 //    second button “See how to boost it” opens the page below.
 //  - Sidebar: Stream Deck button under Help, page #view-streamdeck: combine the VWS Journal keys with
 //    Tradovate trade keys (set up in 8 steps, how it works, keys & shortcuts, troubleshooting).
-//  - Downloads in streamdeck/: the two Stream Deck profiles and the Tampermonkey size script.
+//  - Downloads in streamdeck/: the Stream Deck profiles (Tradovate - VWS-Journal with screenshots, Tradovate without,
+//    VWS-Journal), the Tampermonkey script (size + symbol keys)
+//    and Tradovate-Symbol-Keys.zip (setup guide PDF + script).
 // Data: only localStorage 'vws-streamdeck-steps' (the Done ticks, per browser). Nothing in the journal.
 
 const SD_FEATURE_ENABLED = !!(FEATURES.streamdeck && FEATURES.streamdeck.on);
@@ -31,9 +33,11 @@ document.documentElement.classList.toggle('streamdeck-on', sdFeatureOn);
 
 const SD_MARKETPLACE = 'https://marketplace.elgato.com/@ordercraft';
 const SD_FILES = {
-    tradovate: 'streamdeck/Tradovate.streamDeckProfile',
+    tradovate: 'streamdeck/Tradovate-VWS-Journal.streamDeckProfile', // trading keys that also add a screenshot
+    tradovateOnly: 'streamdeck/Tradovate.streamDeckProfile', // trading keys without screenshots (VWS Journal key still there)
     journal: 'streamdeck/VWS-Journal.streamDeckProfile',
-    script: 'streamdeck/tradovate-size.user.js'
+    script: 'streamdeck/tradovate-size.user.js',
+    guide: 'streamdeck/Tradovate-Symbol-Keys.zip'
 };
 const SD_STEPS_KEY = 'vws-streamdeck-steps';
 const SD_STEP_COUNT = 8;
@@ -67,7 +71,7 @@ const sdExtLink = (label, cls) => `<a class="${cls}" href="${SD_MARKETPLACE}" ta
 // The two decks, as on Sanny's Stream Deck (15 keys, left to right, top to bottom)
 const SD_TRADE = [['dom-size-1'], ['dom-size-2'], ['dom-size-3'], ['dom-size-4'], ['vws-journal', 'switch'],
     ['dom-join-ask', 'cam'], ['dom-sell-market', 'cam'], ['empty'], ['dom-buy-market', 'cam'], ['dom-join-bid', 'cam'],
-    ['dom-flatten-all', 'cam'], ['empty'], ['dom-center'], ['empty'], ['dom-cancel-all']];
+    ['dom-flatten-all', 'cam'], ['symbol-prev'], ['dom-center'], ['symbol-next'], ['dom-cancel-all']];
 const SD_JOURNAL = [['vws-new-trade'], ['vws-long'], ['vws-short'], ['vws-capture'], ['vws-trade', 'switch'],
     ['vws-setup-1'], ['vws-setup-2'], ['vws-setup-3'], ['vws-setup-4'], ['vws-more-setups'],
     ['vws-win'], ['vws-loss'], ['vws-break-even'], ['vws-save-close'], ['vws-save-next']];
@@ -95,19 +99,31 @@ const sdStep = (n, title, body, opts = {}) => {
 const sdCheckline = t => `<div class="sd-checkline">${sdSvg(SD_IC.check, 14, 'stroke-width="2.6"')}<span><strong>Check:</strong> ${t}</span></div>`;
 
 // Stream Deck multi action mocks
-const SD_MA_TRADE = [['rocket', 'Open', 'Tradovate', 1], ['clock', 'Delay', '50 ms'], ['key', 'Hotkey', '⌃ ⇧ 5', 2], ['clock', 'Delay', '50 ms'],
+const SD_MA_TRADE = [['rocket', 'Open', 'Tradovate', 1], ['clock', 'Delay', '50 ms'], ['key', 'Hotkey', '⌃ ⇧ 8', 2], ['clock', 'Delay', '50 ms'],
     ['rocket', 'Open', 'VWS Journal', 1], ['clock', 'Delay', '100 ms'], ['key', 'Hotkey', 'C'], ['clock', 'Delay', '100 ms'], ['rocket', 'Open', 'Tradovate', 1]];
 const sdMaBox = (title, rows) => `<div class="sd-ma"><div class="sd-ma-title">${title}</div>${rows.map(([i, a, v, o]) =>
-    `<div class="sd-ma-row${o === 1 ? ' is-open' : o === 2 ? ' is-hot' : ''}">${sdSvg(SD_IC[i], 15)}<span>${a}</span>${o === 2 ? '<em class="sd-hot-tag">Tradovate hotkey</em>' : ''}<small>${v}</small></div>`).join('')}</div>`;
+    `<div class="sd-ma-row${o === 1 ? ' is-open' : o >= 2 ? ' is-hot' : ''}">${sdSvg(SD_IC[i], 15)}<span>${a}</span>${o === 2 ? '<em class="sd-hot-tag">Tradovate hotkey</em>' : o === 3 ? '<em class="sd-hot-tag">Script hotkey</em>' : ''}<small>${v}</small></div>`).join('')}</div>`;
 
 // Trading keys: [icon, key, Tradovate action, shortcut, screenshot, extra]
-const SD_HOT = [['dom-size-1', 'Size 1–4', 'Size script (no Tradovate hotkey)', 'Ctrl + Shift + 1', false, 'size'],
-    ['dom-center', 'Center', 'Center DOM', 'Ctrl + Shift + 2', false], ['dom-buy-market', 'Buy market', 'Buy Market', 'Ctrl + Shift + 3', true],
-    ['dom-sell-market', 'Sell market', 'Sell Market', 'Ctrl + Shift + 4', true], ['dom-join-bid', 'Join bid', 'Join Bid', 'Ctrl + Shift + 5', true],
-    ['dom-join-ask', 'Join ask', 'Join Ask', 'Ctrl + Shift + 6', true], ['dom-flatten-all', 'Flatten', 'Exit at Market and Cancel', 'Ctrl + Shift + G', true],
+// Ctrl + Shift + 1 to 4 belong to the script (size, symbol, next / previous DOM): keep them free in Tradovate.
+const SD_HOT = [['dom-size-1', 'Size 1–4', 'Script (no Tradovate hotkey)', 'Ctrl + Shift + 1', false, 'size'],
+    ['symbol-prev', 'Previous DOM', 'Script (no Tradovate hotkey)', 'Ctrl + Shift + 4', false, 'script'], ['symbol-next', 'Next DOM', 'Script (no Tradovate hotkey)', 'Ctrl + Shift + 3', false, 'script'],
+    ['dom-center', 'Center', 'Center DOM', 'Ctrl + Shift + 5', false], ['dom-buy-market', 'Buy market', 'Buy Market', 'Ctrl + Shift + 6', true],
+    ['dom-sell-market', 'Sell market', 'Sell Market', 'Ctrl + Shift + 7', true], ['dom-join-bid', 'Join bid', 'Join Bid', 'Ctrl + Shift + 8', true],
+    ['dom-join-ask', 'Join ask', 'Join Ask', 'Ctrl + Shift + 9', true], ['dom-flatten-all', 'Flatten', 'Exit at Market and Cancel', 'Ctrl + Shift + G', true],
     ['dom-cancel-all', 'Cancel all', 'Cancel All', 'Ctrl + Shift + H', false], ['vws-journal', 'VWS Journal', '—', '', false, 'open:VWS Journal']];
-const sdHotTable = withShot => `<div class="sd-table-wrap"><table class="sd-table"><thead><tr><th scope="col">Stream Deck key</th><th scope="col">Tradovate action</th><th scope="col">Shortcut</th>${withShot ? '<th scope="col">Screenshot</th>' : ''}</tr></thead><tbody>${SD_HOT.filter(r => withShot || (r[3] && r[5] !== 'size')).map(([i, k, a, s, shot, extra]) =>
+const sdHotTable = withShot => `<div class="sd-table-wrap"><table class="sd-table"><thead><tr><th scope="col">Stream Deck key</th><th scope="col">Tradovate action</th><th scope="col">Shortcut</th>${withShot ? '<th scope="col">Screenshot</th>' : ''}</tr></thead><tbody>${SD_HOT.filter(r => withShot || (r[3] && r[5] !== 'size' && r[5] !== 'script')).map(([i, k, a, s, shot, extra]) =>
     `<tr><td class="k"><img src="${sdKey(i)}" alt="" loading="lazy">${k}</td><td class="muted">${a}</td><td>${s ? sdKbd(s) : `<span class="muted">Opens the ${extra.slice(5)} app</span>`}</td>${withShot ? `<td>${shot ? `<span class="yes">${sdSvg(SD_IC.cam, 14)}Yes</span>` : '<span class="muted">—</span>'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+
+// Symbol keys (optional, script): [icon, key, does, shortcut]
+const SD_SYM = [['symbol-mnq', 'Symbol (MNQ, ES …)', 'Opens the DOM of that symbol and turns its hotkeys (H) on', 'Ctrl + Shift + 2', 'then the symbol'],
+    ['symbol-next', 'Next DOM', 'The fastest way to switch: the next DOM on your screen', 'Ctrl + Shift + 3'],
+    ['symbol-prev', 'Previous DOM', 'The same, the other way round', 'Ctrl + Shift + 4'],
+    ['symbol-blank', 'Your own symbol', 'Blank key: put the symbol in its Title', 'Ctrl + Shift + 2', 'then the symbol']];
+const sdSymTable = () => `<div class="sd-table-wrap"><table class="sd-table compact"><thead><tr><th scope="col">Stream Deck key</th><th scope="col">Does</th><th scope="col">Shortcut</th></tr></thead><tbody>${SD_SYM.map(([i, k, d, s, then]) =>
+    `<tr><td class="k"><img src="${sdKey(i)}" alt="" loading="lazy">${k}</td><td class="muted">${d}</td><td>${sdKbd(s)}${then ? ` <span class="muted">${then}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+const SD_MA_SYMBOL = [['rocket', 'Open', 'Tradovate', 1], ['clock', 'Delay', '50 ms'], ['key', 'Hotkey', '⌃ ⇧ 2', 3], ['clock', 'Delay', '50 ms'], ['code', 'Text', 'MNQ · Press Enter after message']];
+const SD_MA_NEXT = [['rocket', 'Open', 'Tradovate', 1], ['clock', 'Delay', '50 ms'], ['key', 'Hotkey', '⌃ ⇧ 3 (previous: ⌃ ⇧ 4)', 3]];
 
 // Journal keys: [icon, key, does, VWS Journal shortcut]
 const SD_JK = [['vws-new-trade', 'New trade', 'Opens Quick trade', 'Alt + N'], ['vws-long', 'Long / Short', 'Direction', '↑ / ↓'], ['vws-capture', 'Capture', 'Adds a screenshot', 'C'],
@@ -128,20 +144,21 @@ function sdTabSetup() {
       <div class="sd-need">
         <div class="sd-need-item"><span class="sd-need-icon">${sdSvg(SD_IC.deck, 18)}</span><strong>Stream Deck</strong><span>MK.2 or another model with 15 keys.</span></div>
         <div class="sd-need-item"><span class="sd-need-icon">${sdSvg(SD_IC.pkg, 18)}</span><strong>2 icon packs</strong><span>One of the DOM scalping packs and the VWS Journal pack.</span></div>
-        <div class="sd-need-item"><span class="sd-need-icon">${sdSvg(SD_IC.user, 18)}</span><strong>2 profiles</strong><span>Tradovate and VWS Journal, every key set up. Download them here.</span></div>
+        <div class="sd-need-item"><span class="sd-need-icon">${sdSvg(SD_IC.user, 18)}</span><strong>2 profiles</strong><span>A trading profile (with or without screenshots) and VWS Journal. Download them here.</span></div>
         <div class="sd-need-item"><span class="sd-need-icon">${sdSvg(SD_IC.globe, 18)}</span><strong>Chrome or Edge</strong><span>Tradovate and VWS Journal installed as apps.</span></div>
-        <div class="sd-need-item"><span class="sd-need-icon">${sdSvg(SD_IC.code, 18)}</span><strong>Tampermonkey</strong><span>Free browser extension, for the size keys.</span></div>
+        <div class="sd-need-item"><span class="sd-need-icon">${sdSvg(SD_IC.code, 18)}</span><strong>Tampermonkey</strong><span>Free browser extension, for the size and symbol keys.</span></div>
       </div>
       <div class="sd-progress"><div class="sd-progress-bar" role="progressbar" aria-label="Set up" aria-valuemin="0" aria-valuemax="${SD_STEP_COUNT}" aria-valuenow="${done}"><i style="width:${Math.round(done / SD_STEP_COUNT * 100)}%"></i></div><span>${done} of ${SD_STEP_COUNT} done</span></div>
       <div class="sd-steps">
         ${sdStep(1, 'Install Tradovate and VWS Journal as apps', `<p>The Stream Deck keys open these apps. In a normal browser tab they can't find the right window.</p>
           <div class="sd-sub"><b>Chrome</b><span class="sd-path">⋮<i>›</i>Cast, save and share<i>›</i>Install page as app</span><b>Edge</b><span class="sd-path">⋯<i>›</i>Apps<i>›</i>Install this site as an app</span></div>
           ${sdCheckline('both open in their own window, without tabs.')}`)}
-        ${sdStep(2, 'Get the icon packs and the profiles', `<p>Get one of the DOM scalping packs and the VWS Journal pack on the Elgato Marketplace. Download the two profiles here.</p>
-          <div class="sd-actions">${sdExtLink('Get the icon packs', 'btn-secondary btn-sm')}<a class="btn-secondary btn-sm" href="${SD_FILES.tradovate}" download>${sdSvg(SD_IC.dl, 13)} Tradovate profile</a><a class="btn-secondary btn-sm" href="${SD_FILES.journal}" download>${sdSvg(SD_IC.dl, 13)} VWS Journal profile</a></div>`)}
-        ${sdStep(3, 'Import the profiles', `<p>In Stream Deck, open <strong>Preferences › Profiles</strong>. Click the <strong>chevron ▾</strong> under the list of profiles, choose <strong>Import…</strong> and pick the downloaded file. Do this for both profiles.</p>
+        ${sdStep(2, 'Get the icon packs and the profiles', `<p>Get one of the DOM scalping packs and the VWS Journal pack on the Elgato Marketplace. Download the VWS Journal profile and <strong>one</strong> of the two trading profiles.</p>
+          <div class="sd-sub"><b>Tradovate - VWS Journal</b><span>Every order key also adds a screenshot to your Quick trade. The setup this page is about.</span><b>Tradovate</b><span>The order keys only place the order, no screenshot. The VWS Journal key still takes you to your journal keys.</span></div>
+          <div class="sd-actions">${sdExtLink('Get the icon packs', 'btn-secondary btn-sm')}<a class="btn-secondary btn-sm" href="${SD_FILES.tradovate}" download>${sdSvg(SD_IC.dl, 13)} Tradovate - VWS Journal profile</a><a class="btn-secondary btn-sm" href="${SD_FILES.tradovateOnly}" download>${sdSvg(SD_IC.dl, 13)} Tradovate profile</a><a class="btn-secondary btn-sm" href="${SD_FILES.journal}" download>${sdSvg(SD_IC.dl, 13)} VWS Journal profile</a></div>`)}
+        ${sdStep(3, 'Import the profiles', `<p>In Stream Deck, open <strong>Preferences › Profiles</strong>. Click the <strong>chevron ▾</strong> under the list of profiles, choose <strong>Import…</strong> and pick the downloaded file. Do this for your trading profile and the VWS Journal profile.</p>
           <div class="sd-row"><div class="sd-menu" aria-hidden="true"><div class="sd-menu-bar"><span>+</span><span>−</span><span class="chev">⌄</span></div><div class="sd-menu-pop"><span>Duplicate</span><span>Rename</span><i></i><span class="on">Import…</span><span>Export…</span><i></i><span>Backup All <em>›</em></span></div></div>
-          <div class="sd-why"><div class="sd-sub sd-sub-top"><b>Tradovate</b><span>Make it the <strong>default profile</strong>.</span><b>VWS Journal</b><span>Select it and choose the <strong>VWS Journal app</strong> as its app.</span></div>
+          <div class="sd-why"><div class="sd-sub sd-sub-top"><b>Trading profile</b><span>Make it the <strong>default profile</strong>.</span><b>VWS Journal</b><span>Select it and choose the <strong>VWS Journal app</strong> as its app.</span></div>
           <p>Why: Stream Deck then shows your journal keys by itself when VWS Journal is in front, and your trading keys when Tradovate is in front. That is why the VWS Journal and Trade keys simply open the app.</p></div></div>
           ${sdCheckline('Stream Deck starts with your trading keys.')}`)}
         ${sdStep(4, 'Put the icons on the keys', `<p>Every key is named after its icon. Click a key, open the image menu <strong>▾ › Icon library</strong>, choose the pack and pick the icon with the same name. Each icon comes static or animated, with or without a label: pick the one you like.</p>
@@ -151,23 +168,24 @@ function sdTabSetup() {
           <div class="sd-sub"><b>Mac</b><span class="sd-path">Home folder<i>›</i>Applications<i>›</i>Chrome Apps (or Edge Apps)</span><b>Windows</b><span class="sd-path">Start menu<i>›</i>Chrome Apps (or your Edge apps)</span></div>
           <div class="sd-row"><div>${sdMaBox('Trading key · Join Bid', SD_MA_TRADE)}</div><div>${sdMaBox('Journal key · Capture', [['rocket', 'Open', 'VWS Journal', 1], ['clock', 'Delay', '50 ms'], ['key', 'Hotkey', 'C']])}<div class="sd-gap"></div>${sdMaBox('Journal key · Trade', [['rocket', 'Open', 'Tradovate', 1]])}</div>
           <div class="sd-ma-note">Check <strong>every key</strong> in both profiles. If an Open action shows another app or is empty, choose the installed app.<p>The keys use pauses of <strong>50 and 100 ms</strong>. If that is too fast for your computer, raise them a little, for example to 100 and 150 ms.</p></div></div>`, { key: true })}
-        ${sdStep(6, 'Set the hotkeys in Tradovate', `<p>Tradovate › <strong>Settings › Application › Hotkeys</strong>. Turn on <strong>Hotkeys</strong>, the DOM group and the SuperDOM/Chart group, and set these shortcuts. On a Mac, use <strong>Control (⌃)</strong>, not Command. The size keys need no hotkey in Tradovate: the size script does that (step 7).</p>
+        ${sdStep(6, 'Set the hotkeys in Tradovate', `<p>Tradovate › <strong>Settings › Application › Hotkeys</strong>. Turn on <strong>Hotkeys</strong>, the DOM group and the SuperDOM/Chart group, and set these shortcuts. On a Mac, use <strong>Control (⌃)</strong>, not Command. Keep <strong>Ctrl + Shift + 1 to 4</strong> free in Tradovate: the script uses them for the size and symbol keys (step 7).</p>
           <div class="sd-mt">${sdHotTable(false)}</div>
-          <div class="sd-row sd-row-center"><div class="sd-hbar" aria-hidden="true"><span class="sd-htip">Toggle</span><span class="sd-h">H</span><span>↗</span><span>✕</span><span>⚙</span></div><span class="muted sd-arrow" aria-hidden="true">→</span><div class="sd-tab-mock" aria-hidden="true">${sdSvg(SD_IC.key, 16)}<span>MNQZ6</span><i></i><b>✕</b></div><div class="sd-h-note"><strong>Then turn hotkeys on in every DOM:</strong> click the <strong>H</strong> at the top right of the DOM. A small <strong>keyboard icon</strong> appears in front of the symbol on the DOM tab: that DOM now listens to your hotkeys.</div></div>
+          <div class="sd-row sd-row-center"><div class="sd-hbar" aria-hidden="true"><span class="sd-htip">Toggle</span><span class="sd-h">H</span><span>↗</span><span>✕</span><span>⚙</span></div><div class="sd-h-note"><strong>Then turn hotkeys on:</strong> click the <strong>H</strong> at the top right of the DOM. A small <strong>keyboard icon</strong> appears on the DOM tab: that DOM now listens to your hotkeys. Only one DOM panel can have H at a time; the symbol keys move it for you.</div></div>
           <div class="sd-tip">${sdSvg(SD_IC.key, 16)}<span><strong>Using other hotkeys in Tradovate?</strong> Keep them. Open the Stream Deck key and change the <strong>Hotkey</strong> action right after <strong>Open Tradovate</strong> (marked in blue in step 5) to your own shortcut.</span></div>`)}
-        ${sdStep(7, 'Add the size script', `<p>The size keys put a size in the quantity field of the DOM. They need a small script in Tampermonkey.</p>
-          <div class="sd-sub num"><b>1</b><span>Install <strong>Tampermonkey</strong> in Chrome or Edge.</span><b>2</b><span>Chrome: Tampermonkey details › <strong>Allow User Scripts</strong>. Edge: edge://extensions › <strong>Developer mode</strong>.</span><b>3</b><span>Tampermonkey › <strong>Create a new script</strong>, clear it, paste the script, save.</span><b>4</b><span>Reload Tradovate.</span></div>
-          <div class="sd-actions"><button type="button" class="btn-primary btn-sm" data-sd-copy>${sdSvg(SD_IC.copy, 13)} Copy script</button></div>
+        ${sdStep(7, 'Add the script', `<p>The size keys put a size in the quantity field of the DOM, and the optional symbol keys switch between your DOMs (Keys &amp; shortcuts). Both need a small script in Tampermonkey.</p>
+          <div class="sd-sub num"><b>1</b><span>Install <strong>Tampermonkey</strong> in your browser: Chrome, Edge, Opera, Firefox or Safari.</span><b>2</b><span>Chrome, Edge, Opera: right-click Tampermonkey › Manage extension › <strong>Allow User Scripts</strong> (older versions: <strong>Developer mode</strong>). Firefox: nothing extra.</span><b>3</b><span>Tampermonkey › <strong>Create a new script</strong>, clear it, paste the script, save.</span><b>4</b><span>Reload Tradovate.</span></div>
+          <div class="sd-actions"><button type="button" class="btn-primary btn-sm" data-sd-copy>${sdSvg(SD_IC.copy, 13)} Copy script</button><a class="btn-secondary btn-sm" href="${SD_FILES.guide}" download>${sdSvg(SD_IC.dl, 13)} Setup guide (PDF + script)</a></div>
+          <p class="sd-small">The script doesn't work in the Tradovate desktop app: that app has no extensions.</p>
           ${sdCheckline('Ctrl + Shift + 1 in Tradovate gives the quantity field a blue outline.')}`)}
         ${sdStep(8, 'Test on a sim account', `<p>Do the three things in <strong>Before you trade</strong>, then try every kind of key on a <strong>sim account</strong> before you trade live.</p>
-          <div class="sd-sub"><b>Join bid</b><span>The order is placed and a screenshot appears in your Quick trade.</span><b>Size 2</b><span>The quantity in the DOM changes to 2.</span><b>VWS Journal</b><span>Your journal keys appear. <strong>Trade</strong> brings your trading keys back.</span></div>`)}
+          <div class="sd-sub"><b>Join bid</b><span>The order is placed and a screenshot appears in your Quick trade.</span><b>Size 2</b><span>The quantity in the DOM changes to 2.</span><b>Next DOM</b><span>Optional: the next DOM gets the keyboard icon, and a blue message shows its symbol.</span><b>VWS Journal</b><span>Your journal keys appear. <strong>Trade</strong> brings your trading keys back.</span></div>`)}
       </div>`;
 }
 
 function sdTabHow() {
     return `
       <div class="sd-how">
-        <div class="sd-how-deck">${sdDeck(SD_TRADE, 'lg', 'Trading keys')}<div class="sd-deck-label"><strong>Trading keys</strong>Tradovate profile</div></div>
+        <div class="sd-how-deck">${sdDeck(SD_TRADE, 'lg', 'Trading keys')}<div class="sd-deck-label"><strong>Trading keys</strong>Tradovate - VWS Journal profile</div></div>
         <div class="sd-swap" aria-hidden="true"><span class="sd-swap-ico">⇄</span><small>top right key</small></div>
         <div class="sd-how-deck">${sdDeck(SD_JOURNAL, 'lg', 'Journal keys')}<div class="sd-deck-label"><strong>Journal keys</strong>VWS Journal profile</div></div>
       </div>
@@ -190,26 +208,33 @@ function sdTabHow() {
 
 function sdTabKeys() {
     return `
-      <h2 class="sd-section-title">Trading keys · Tradovate profile</h2>
+      <h2 class="sd-section-title">Trading keys · Tradovate - VWS Journal profile</h2>
       ${sdHotTable(true)}
-      <div class="sd-note">On a Mac, use Control (⌃), not Command (⌘). Don't use Ctrl + Shift + 1 in Tradovate itself: the size script uses it. Using other hotkeys in Tradovate? Change the Hotkey action right after Open Tradovate in the Stream Deck key to your own shortcut.</div>
+      <div class="sd-note">On a Mac, use Control (⌃), not Command (⌘). Keep Ctrl + Shift + 1 to 4 free in Tradovate: the script uses them. Using other hotkeys in Tradovate? Change the Hotkey action right after Open Tradovate in the Stream Deck key to your own shortcut. The Tradovate profile has the same keys, without the screenshot.</div>
+      <h2 class="sd-section-title sd-mt-lg">Symbol keys · optional</h2>
+      <p class="sd-lead">Trade more than one symbol? These keys open the DOM you want and move the hotkeys (H) there, so size and orders always go to that symbol. Previous and Next DOM are already on your trading keys (bottom row); the empty key in the middle fits a symbol key.</p>
+      <div class="sd-tip">${sdSvg(SD_IC.pkg, 16)}<span><strong>The symbol icons come with the DOM scalping icon packs</strong> (Glow and Colored) on the Elgato Marketplace. Already have a pack? Update it, then pick the icons in the icon library like your other keys (step 4). ${sdExtLink('Get the icon packs', 'sd-inline-link')}</span></div>
+      ${sdSymTable()}
+      <div class="sd-row sd-mt">${sdMaBox('Symbol key · MNQ', SD_MA_SYMBOL)}${sdMaBox('Next DOM', SD_MA_NEXT)}</div>
+      <div class="sd-note">With two or more DOM panels, the one with the hotkeys gets a blue frame. If the hotkeys can't move, the order keys are blocked until you click H yourself, so they never go to the wrong symbol. NQ never opens MNQ, and the keys keep working after a rollover.</div>
       <h2 class="sd-section-title sd-mt-lg">Journal keys · VWS Journal profile</h2>
       ${sdJournalTable()}`;
 }
 
 function sdTabHelp() {
     return `<div class="sd-faq">
-      ${sdFaq('The order goes through, but no screenshot is added', `<p>Check the three things in <strong>Before you trade</strong>: VWS Journal in Scalping mode, a Quick trade open and Auto-Capture connected to your charting app. If VWS Journal reloaded, connect the window again. After Save &amp; close, open a new Quick trade. The cursor must not be in a text field, and a trade holds up to 10 screenshots.</p>`)}
+      ${sdFaq('The order goes through, but no screenshot is added', `<p>Check the three things in <strong>Before you trade</strong>: VWS Journal in Scalping mode, a Quick trade open and Auto-Capture connected to your charting app. If VWS Journal reloaded, connect the window again. After Save &amp; close, open a new Quick trade. The cursor must not be in a text field, and a trade holds up to 10 screenshots. Using the <strong>Tradovate</strong> profile? That one never adds a screenshot: import <strong>Tradovate - VWS Journal</strong> instead.</p>`)}
       ${sdFaq('A key does nothing', `<p>Tradovate must run as an installed app, and the key's Open action must point to it (step 5). Check that Hotkeys are on in Tradovate and that the DOM tab shows the keyboard icon; if not, click the <strong>H</strong> on the DOM (step 6). On a Mac, the shortcuts use Control, not Command.</p>`)}
       ${sdFaq('The wrong window comes to the front', `<p>That key's Open action points to Chrome or Edge instead of the installed app. Click the key and choose the app again (step 5).</p>`)}
-      ${sdFaq('Pressing VWS Journal doesn’t show my journal keys', `<p>The VWS Journal profile is not linked to the VWS Journal app. Choose the app in the profile (step 3). Trade not bringing your trading keys back? Make Tradovate the default profile.</p>`)}
+      ${sdFaq('Pressing VWS Journal doesn’t show my journal keys', `<p>The VWS Journal profile is not linked to the VWS Journal app. Choose the app in the profile (step 3). Trade not bringing your trading keys back? Make your trading profile the default profile.</p>`)}
       ${sdFaq('The size doesn’t change', `<p>Check that Tampermonkey is on and the script is enabled, then reload Tradovate. A red message “Quantity field not found” means Tradovate changed its page: let us know.</p>`)}
       ${sdFaq('The screenshot shows VWS Journal instead of the chart', `<p>Auto-Capture is connected to your whole screen. Connect the window of your charting app instead: Connect window › Window › your charting app.</p>`)}
       ${sdFaq('My stop or target filled, but there is no screenshot', `<p>Only the Stream Deck keys add a screenshot. Orders placed or closed directly in the DOM, with the mouse or by a stop or target, don't. Log them with your journal keys: draw the trade with the long or short tool in your charting app, then press Capture.</p>`)}
       ${sdFaq('VWS Journal flashes over my DOM', `<p>The screenshot keys bring VWS Journal to the front for a moment. Put VWS Journal on a second screen if you have one.</p>`)}
       ${sdFaq('Two keys pressed quickly mix things up', `<p>A key takes about 0.3 seconds. Wait for it to finish before you press the next one.</p>`)}
       ${sdFaq('A key sometimes misses the order or the screenshot', `<p>The keys use pauses of 50 and 100 ms between the steps. If that is too fast for your computer, open the key in Stream Deck and raise the Delay actions a little, for example to 100 and 150 ms.</p>`)}
-      ${sdFaq('Does it work on a Mac and on Windows?', `<p>Yes. The keys and shortcuts are the same on both, with Control (⌃) on a Mac. Use Chrome or Edge.</p>`)}
+      ${sdFaq('A symbol key shows a red message', `<p><strong>No DOM with this symbol is open:</strong> open a DOM for it (a chart alone is not enough). <strong>Hotkeys are still on …:</strong> click H on the DOM you want yourself; until then the order keys are blocked. <strong>The tab did not open:</strong> click that tab once yourself, then press the key again.</p>`)}
+      ${sdFaq('Does it work on a Mac and on Windows?', `<p>Yes. The keys and shortcuts are the same on both, with Control (⌃) on a Mac. Use Chrome or Edge for the installed apps. The script also runs in Opera, Firefox and Safari, but not in the Tradovate desktop app.</p>`)}
     </div>`;
 }
 

@@ -113,7 +113,7 @@ The journal is a static web app: plain HTML, CSS and JavaScript, hosted on GitHu
 | `scalp.js` | Scalping mode (Quick trade, Complete trade), the day bar and the max losses per day |
 | `shots.js` | Multiple screenshots per trade: the latest next to the form, the thumbnails in the form, the carousel viewer (released with scalping mode) |
 | `streamdeck.js` | The Stream Deck page: combine the VWS Journal icon pack with Tradovate keys (switch `FEATURES.streamdeck`) |
-| `streamdeck/` | Downloads for that page: the two Stream Deck profiles, the Tampermonkey size script and the key images |
+| `streamdeck/` | Downloads for that page: the two Stream Deck profiles, the Tampermonkey script (size + symbol keys), Tradovate-Symbol-Keys.zip (setup guide PDF + script) and the key images |
 | `releases.js` | What's new (the bell, top right) |
 | `app.js` | Start-up, navigation and keyboard shortcuts |
 | `settings.json` | Default settings |
