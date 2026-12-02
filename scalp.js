@@ -8,6 +8,8 @@
 //  - Max losses per day (Settings › Journal): a calm message, never blocks.
 //  - Quick trades get "Complete trade" (row tile + button, card pill); saving in the full form completes them.
 //  - Auto-Capture (or Connect window): C in Quick trade and in Add Trade (not while typing).
+//  - Switch between trades: a row with arrows and the squares of the day under the title of Edit Trade
+//    (Alt ↑ / Alt ↓); a quick trade gets Save & next = on to the next quick trade to complete.
 //  - Move trades (day bar): the chosen trades of the day go to another day. A quick trade can also be
 //    saved in the full form before it is complete (it stays a quick trade), so its Date can be changed.
 // Data: trade.quick = true (gone once saved in the full form), settings.scalpMode,
@@ -351,6 +353,93 @@ function scalpAfterDashboard() {
     }
 }
 
+// ---------- Switch between trades inside Edit Trade ----------
+// Under the title: ‹ the squares of the day ›. An arrow, a square or Alt ↑ / Alt ↓ opens that trade in the
+// same form. Changes go along: a trade that can be saved is saved first (toast), otherwise the app asks.
+// A quick trade also gets Save & next: save and on to the next quick trade that is still to complete.
+const SCALP_NAV_ICONS = {
+    prev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>',
+    next: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>'
+};
+let scalpNavBusy = false;
+function scalpNavState() {
+    if (!scalpFeatureOn || !tradeModal.classList.contains('active')) return null;
+    const id = document.getElementById('trade-id').value; if (!id) return null;
+    const cur = appData.trades.find(t => t.id === id); if (!cur) return null;
+    const day = scalpDayTrades(cur.date), i = day.findIndex(t => t.id === id);
+    return i < 0 ? null : { id, cur, day, i };
+}
+// The next quick trade of the day that is still to complete: after this one, else the first one before it
+function scalpNavNextQuick(st) {
+    if (!st) return null;
+    return st.day.slice(st.i + 1).find(t => t.quick) || st.day.slice(0, st.i).find(t => t.quick) || null;
+}
+function scalpNavRender() {
+    const old = document.getElementById('scalp-nav'); if (old) old.remove();
+    const st = scalpNavState();
+    const header = document.querySelector('#trade-modal .modal-header');
+    if (st && header && st.day.length > 1) {
+        const A = scalpAltKey(), tag = r => r === 'WIN' ? 'win' : r === 'LOST' ? 'lost' : 'be';
+        const arrow = (d, off) => `<button type="button" class="scalp-nav-arrow" data-scalp-nav-step="${d}" ${off ? 'disabled' : ''} title="${d < 0 ? 'Previous' : 'Next'} trade (${A} ${d < 0 ? '↑' : '↓'})" aria-label="${d < 0 ? 'Previous' : 'Next'} trade">${d < 0 ? SCALP_NAV_ICONS.prev : SCALP_NAV_ICONS.next}</button>`;
+        const nav = document.createElement('nav'); nav.id = 'scalp-nav'; nav.className = 'scalp-nav'; nav.setAttribute('aria-label', 'Trades of this day');
+        nav.innerHTML = `${arrow(-1, st.i === 0)}<div class="scalp-seq scalp-nav-seq">${st.day.map(t => {
+            const here = t.id === st.id;
+            const label = [`Trade ${t.number}`, t.setup, SCALP_RESULT_LABEL[t.result] || t.result, t.quick ? 'to complete' : '', here ? 'open now' : ''].filter(Boolean).join(' · ');
+            return `<button type="button" class="scalp-sq ${tag(t.result)}${t.quick ? ' is-quick' : ''}${here ? ' is-current' : ''}" data-scalp-nav-id="${escapeHTML(t.id)}" ${here ? 'aria-current="true"' : ''} title="${escapeHTML(label)}" aria-label="${escapeHTML(label)}">${escapeHTML(String(t.number || ''))}</button>`;
+        }).join('')}</div>${arrow(1, st.i === st.day.length - 1)}`;
+        header.after(nav);
+        nav.querySelectorAll('[data-scalp-nav-step]').forEach(b => b.addEventListener('click', () => scalpNavStep(Number(b.dataset.scalpNavStep), `[data-scalp-nav-step="${b.dataset.scalpNavStep}"]`)));
+        nav.querySelectorAll('[data-scalp-nav-id]').forEach(b => b.addEventListener('click', () => scalpNavGo(b.dataset.scalpNavId, '#scalp-nav .scalp-sq.is-current')));
+    }
+    // Save & next on a quick trade
+    let btn = document.getElementById('btn-save-next-quick');
+    const nextQuick = st && st.cur.quick ? scalpNavNextQuick(st) : null;
+    if (!nextQuick) { if (btn) btn.hidden = true; return; }
+    if (!btn) {
+        btn = document.createElement('button'); btn.type = 'button'; btn.id = 'btn-save-next-quick'; btn.className = 'btn-secondary'; btn.textContent = 'Save & next';
+        btn.addEventListener('click', () => {
+            const s = scalpNavState(), q = s && scalpNavNextQuick(s);
+            if (!q || btnSaveTrade.disabled || scalpNavBusy) return;
+            tradeGoAfterSave = q.id; btnSaveTrade.click();
+        });
+        btnCancelModal.after(btn);
+    }
+    btn.hidden = false;
+    btn.disabled = btnSaveTrade.disabled;
+    btn.title = `Save and open the next quick trade to complete (trade ${nextQuick.number})`;
+}
+// Opens another trade in the open form (a quick trade as Complete trade, like everywhere else)
+async function scalpNavOpen(id, focus) {
+    const t = appData.trades.find(x => x.id === id); if (!t) return;
+    scalpNavBusy = true;
+    try {
+        isFormDirty = false;
+        if (t.quick) await scalpComplete(id); else await openTradeModal(id);
+        const to = (focus && document.querySelector(focus + ':not([disabled])')) || (focus && document.querySelector('#scalp-nav .scalp-sq.is-current')) || document.querySelector('#trade-modal .modal-content');
+        if (to) { if (to.classList.contains('modal-content') && !to.hasAttribute('tabindex')) to.setAttribute('tabindex', '-1'); try { to.focus({ preventScroll: true }); } catch (e) {} }
+    } finally { scalpNavBusy = false; }
+}
+async function scalpNavGo(id, focus) {
+    const st = scalpNavState();
+    if (!st || scalpNavBusy || id === st.id || !appData.trades.some(t => t.id === id)) return;
+    if (document.getElementById('app-dialog')) return; // a question is open
+    if (!isFormDirty) return scalpNavOpen(id, focus);
+    // Changed: save it and move on when it can be saved; otherwise ask
+    if (!btnSaveTrade.disabled && document.getElementById('t-date').value) { tradeGoAfterSave = id; btnSaveTrade.click(); return; }
+    const missing = typeof tfMissing === 'function' ? tfMissing().map(f => TF_REQUIRED_LABELS[f]) : [];
+    const discard = await appConfirm({
+        title: 'Discard your changes?',
+        message: `This trade can’t be saved yet${missing.length ? ` (still needed: ${missing.join(', ')})` : ''}. If you go to another trade now, your changes are lost.`,
+        cancelText: 'Keep editing', confirmText: 'Discard', icon: 'warn'
+    });
+    if (discard) scalpNavOpen(id, focus);
+}
+function scalpNavStep(dir, focus) {
+    const st = scalpNavState(); if (!st) return;
+    const t = st.day[st.i + dir];
+    if (t) scalpNavGo(t.id, focus);
+}
+
 // ---------- Add Trade: max losses message, quick trade note, Save & next ----------
 let scalpSaveNextPending = false;
 let scalpNextFrom = null;
@@ -378,10 +467,13 @@ function scalpFormOpened(tradeId) {
         next.hidden = false;
         scalpSyncSaveNext();
     } else if (next) next.hidden = true;
+    scalpNavRender();
 }
 function scalpSyncSaveNext() {
     const next = document.getElementById('btn-save-next');
     if (next) next.disabled = btnSaveTrade.disabled;
+    const quick = document.getElementById('btn-save-next-quick');
+    if (quick) quick.disabled = btnSaveTrade.disabled;
 }
 function scalpFormClosed() { scalpNextFrom = null; }
 // Called by the Save handler after a trade was saved (and the form closed)

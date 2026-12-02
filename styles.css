@@ -2518,3 +2518,15 @@ html.annot-feature .shots-thumbs, html.annot-feature .shots-vthumbs { align-item
 .scalp-move-info:empty { display: none; }
 .scalp-move-dialog .linear-input { width: 100%; box-sizing: border-box; }
 .trade-move-hint { margin: -6px 0 16px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; color: var(--text-muted); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+/* Switch between trades inside Edit Trade (scalp.js): ‹ the squares of the day › under the title */
+.scalp-nav { display: flex; align-items: flex-start; gap: 10px; padding: 0 24px 14px; margin-top: -6px; }
+.scalp-nav-seq { flex: 0 1 auto; min-width: 0; padding: 2px 0; }
+.scalp-nav-seq .scalp-sq { min-width: 28px; height: 28px; font-size: 12px; }
+.scalp-nav-seq .scalp-sq.is-current { cursor: default; box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--accent); }
+.scalp-nav-seq .scalp-sq:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scalp-nav-seq .scalp-sq.is-current:focus-visible { outline-offset: 5px; }
+.scalp-nav-arrow { flex: none; width: 28px; height: 28px; margin-top: 2px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); cursor: pointer; }
+.scalp-nav-arrow:hover:not(:disabled) { background: var(--bg-input); color: var(--text-main); border-color: var(--border-hover); }
+.scalp-nav-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scalp-nav-arrow:disabled { opacity: .35; cursor: default; }

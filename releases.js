@@ -8,7 +8,48 @@
 // To add a release: add an entry on top, with on() pointing to its feature switch.
 // Switch, date and YouTube id of each release live in FEATURES (globals.js).
 // A release with a video shows it embedded in its popup (YouTube privacy-enhanced mode); it loads only when that popup opens.
+// Option on a Mac, Alt elsewhere (app.js loads later, so not keysAlt() here)
+const RELEASE_ALT = /Mac|iPhone|iPad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '') ? 'Option' : 'Alt';
 const RELEASES = [
+    {
+        id: 'switch-trades',
+        kind: 'improvement', // shows “Improved” instead of “New”, no video
+        // The row belongs to the day bar release, so it follows that switch too
+        on: () => !!(FEATURES.switchTrades && FEATURES.switchTrades.on) && typeof scalpFeatureOn !== 'undefined' && scalpFeatureOn,
+        date: FEATURES.switchTrades ? FEATURES.switchTrades.date : '',
+        youtube: '',
+        icon: 'list',
+        title: 'Switch between trades',
+        summary: 'Go from trade to trade without closing the form. And move trades to another day.',
+        image: 'releases/switch-trades.webp',
+        intro: 'Reviewing your day? With a trade open, the trades of that day now sit under its title. Step through them or jump straight to one. Your changes are saved on the way.',
+        points: [
+            ['list', 'Arrows and squares', 'Previous, next or any trade of the day, in the same form.'],
+            ['key', `${RELEASE_ALT} ↑ and ${RELEASE_ALT} ↓`, 'Step through the day from the keyboard.'],
+            ['zap', 'Save & next on a quick trade', 'Complete one and the next one opens.'],
+            ['check', 'Logged on the wrong day?', 'Move trades in the day bar moves them, or change the Date of one trade.']
+        ],
+        cta: 'Open a trade',
+        // The first trade of the day on screen, so the row shows right away. No trades that day: the nearest
+        // earlier day with trades (else the nearest later one), and the dashboard goes there too. No trades at all: nothing opens.
+        go: async () => {
+            if (typeof scalpDayTrades !== 'function' || typeof openTradeModal !== 'function') return;
+            const shown = datePicker.value;
+            let day = shown;
+            if (!scalpDayTrades(shown).length) {
+                const days = [...new Set(appData.trades.map(t => t.date).filter(Boolean))].sort();
+                const earlier = days.filter(d => d < shown);
+                day = earlier.length ? earlier[earlier.length - 1] : days.find(d => d > shown);
+                if (!day) return;
+                if (window.fpDatePicker) window.fpDatePicker.setDate(day);
+                alignWeekToDate(parseLocalDate(day) || new Date());
+                await renderDashboard();
+            }
+            const t = scalpDayTrades(day)[0];
+            if (!t) return;
+            if (t.quick && typeof scalpComplete === 'function') scalpComplete(t.id); else openTradeModal(t.id);
+        }
+    },
     {
         id: 'stream-deck',
         on: () => typeof sdFeatureOn !== 'undefined' && sdFeatureOn,

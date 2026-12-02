@@ -656,6 +656,10 @@ function tradeFormDateChanged(dateStr) {
     isFormDirty = true;
 }
 document.getElementById('t-number').addEventListener('input', () => { isFormDirty = true; });
+// A typed note counts as a change too (Esc and switching to another trade ask or save first)
+document.getElementById('t-notes').addEventListener('input', () => { isFormDirty = true; });
+// Switch between trades (scalp.js): the trade to open right after this save, instead of closing the form
+let tradeGoAfterSave = null;
 
 async function openTradeModal(tradeId = null) {
     tradeForm.reset();
@@ -793,6 +797,7 @@ let tradeSaving = false;
 btnSaveTrade.addEventListener('click', async (e) => {
     e.preventDefault();
     if (tradeSaving || !tradeModal.classList.contains('active')) return;
+    const goTo = tradeGoAfterSave; tradeGoAfterSave = null;
     if (!document.getElementById('t-date').value) {
         const hint = document.getElementById('tf-save-hint');
         if (hint) hint.textContent = 'Still needed: Date';
@@ -871,6 +876,16 @@ btnSaveTrade.addEventListener('click', async (e) => {
     }
 
     isFormDirty = false;
+    // Switch between trades (scalp.js): the form stays open and shows the next trade
+    const nextTrade = goTo && goTo !== tradeId ? appData.trades.find(t => t.id === goTo) : null;
+    if (nextTrade) {
+        window.fpDatePicker.setDate(nextTrade.date);
+        alignWeekToDate(parseLocalDate(nextTrade.date) || new Date());
+        await renderDashboard();
+        await autoSave();
+        showToast(movedFrom ? `Trade moved to ${tradeDayLabel(tradeData.date)}.` : `Trade ${tradeData.number} saved.`, 'success');
+        if (typeof scalpNavOpen === 'function') { await scalpNavOpen(nextTrade.id); return; }
+    }
     closeModal();
     window.fpDatePicker.setDate(tradeData.date);
     alignWeekToDate(parseLocalDate(tradeData.date) || new Date());

@@ -130,6 +130,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     // While typing: on a Mac Option ← → moves a word (leave it); on Windows it has no use in a field, only Back / Forward
                     if (!KEYS_IS_MAC) { e.preventDefault(); return; }
                 }
+                // Alt ↑ / Alt ↓: previous / next trade of the day (scalp.js); not while typing (Option ↑ ↓ moves the cursor on a Mac)
+                if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && !isInputFocused && typeof scalpNavStep === 'function') {
+                    e.preventDefault();
+                    scalpNavStep(e.code === 'ArrowUp' ? -1 : 1);
+                    return;
+                }
                 // Not while typing: on a Mac Option+Backspace deletes a word in a field
                 if (!isInputFocused && (e.code === 'Backspace' || e.key === 'Backspace')) {
                     e.preventDefault();
@@ -372,6 +378,7 @@ function keysGroups() {
     // Scalping mode release (scalp.js): Auto-Capture key, and the Quick trade keys while Scalp is on
     if (typeof scalpFeatureOn !== 'undefined' && scalpFeatureOn) {
         groups[2].rows.splice(3, 0, ['Capture the chart', ['C'], 'Auto-Capture; when you are not typing']);
+        groups[2].rows.splice(3, 0, ['Previous / next trade of the day', [A, '↑', '|', '↓'], 'when you edit a trade; not while typing']);
         // Multiple screenshots (shots.js): next to the form and in the enlarged view
         groups[0].rows.splice(2, 0, ['Previous / next screenshot', [A, '←', '|', '→'], 'in the enlarged view also ← →']);
         if (typeof scalpModeOn === 'function' && scalpModeOn()) groups.push({ id: 'quick', title: 'Quick trade', note: 'scalping mode', rows: [

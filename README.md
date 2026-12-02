@@ -17,6 +17,7 @@ Private by design: no account, no subscription, no cloud. Your journal lives in 
 - **Rules per setup.** Every setup has a short list of rules (context, location, entry, risk). Tick them off when you log a trade, and see on the Stats page how often you follow them and which rule you break most. The default rules for the setups unlock with a VWS code, shared in the Discord of the Drysdale Trading Group: free members get the core setups, premium members core and advanced. The rules for all setups and your own rules always work.
 - **Scalping mode.** Many trades in a day? Switch from **Normal** to **Scalp** at the bottom of the sidebar. **Quick trade** logs a trade in seconds: symbol (from your previous trade), direction, setup and result, with an optional Auto-Capture screenshot (key C). Click **Complete trade** later to add the market condition, location and the rest.
 - **Day bar and a loss limit.** Above the trades of the day: every trade in order (click one to open it), wins and losses, and the quick trades still to complete. Set **Max losses per day** at the top of Settings > Journal (“Show max losses per day message”) and get a calm message when you reach it.
+- **Switch between trades.** With a trade open, the squares of the day sit under the title with an arrow on each side: go to another trade without closing the form (changes are saved first). On a quick trade, **Save & next** opens the next one to complete.
 - **Move trades to another day.** Logged on the wrong day? **Move trades** in the day bar moves the trades you choose to another day; for one trade, change its Date in the form (a quick trade stays a quick trade). The trade numbers follow.
 - **Chart screenshots.** Paste, drop or upload a screenshot, or connect your charting window once and capture it with one click (**Auto-Capture**, also with the C key). With scalping mode on, a trade holds up to 10 screenshots: the latest shows large next to the form while you fill it in, and the enlarged view is a carousel. The newest screenshot always comes first.
 - **Weekly calendar.** See wins, losses and break-evens per day at a glance and jump between days and weeks.
@@ -67,6 +68,7 @@ The journal never writes over a file it could not read: when a sync service or v
 | New trade | Option + N | Alt + N |
 | Dark / light mode (also in a popup) | Option + M | Alt + M |
 | Previous / next screenshot (next to the trade popup and in the enlarged view, where Arrow Left / Right work too) | Option + Arrow Left / Right | Alt + Arrow Left / Right |
+| Previous / next trade of the day (when you edit a trade; not while typing) | Option + Arrow Up / Down | Alt + Arrow Up / Down |
 | Show all shortcuts | ? | ? |
 | Close a popup | Esc | Esc |
 | Jump to today | T | T |
