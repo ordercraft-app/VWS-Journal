@@ -620,9 +620,48 @@ btnNewTrade.addEventListener('click', () => { if (typeof scalpNewTrade === 'func
 btnCloseModal.addEventListener('click', closeModal);
 btnCancelModal.addEventListener('click', closeModal);
 
+// The next free trade number of a day (the highest + 1, so a gap never gives a number twice)
+function tradeNextNumber(date, exceptId) {
+    const n = appData.trades.filter(t => t.date === date && t.id !== exceptId).map(t => parseInt(t.number, 10) || 0);
+    return (n.length ? Math.max(...n) : 0) + 1;
+}
+function tradeDayLabel(date) {
+    const d = parseLocalDate(date);
+    return d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '') : String(date || '');
+}
+
+// Moving a trade to another day: change its Date in the form. The trade number follows
+// (the next free number of the new day, the old number when the date goes back).
+let tradeFormOrigin = null; // { id, date, number } of the trade being edited; null for a new trade
+function tradeFormMoveHint(text) {
+    let hint = document.getElementById('trade-move-hint');
+    if (!text) { if (hint) hint.remove(); return; }
+    if (!hint) {
+        hint = document.createElement('p'); hint.id = 'trade-move-hint'; hint.className = 'trade-move-hint'; hint.setAttribute('role', 'status');
+        const row = document.getElementById('t-date').closest('.form-grid');
+        row.after(hint);
+    }
+    hint.textContent = text;
+}
+function tradeFormDateChanged(dateStr) {
+    if (!dateStr || !tradeModal.classList.contains('active')) return;
+    const o = tradeFormOrigin, number = document.getElementById('t-number');
+    if (o) {
+        const moved = dateStr !== o.date;
+        number.value = moved ? tradeNextNumber(dateStr, o.id) : o.number;
+        tradeFormMoveHint(moved ? `Saving moves this trade from ${tradeDayLabel(o.date)} to ${tradeDayLabel(dateStr)}. Trade # is the next free number of that day.` : '');
+    } else {
+        number.value = tradeNextNumber(dateStr);
+    }
+    isFormDirty = true;
+}
+document.getElementById('t-number').addEventListener('input', () => { isFormDirty = true; });
+
 async function openTradeModal(tradeId = null) {
     tradeForm.reset();
     window.fpTDate.setDate(datePicker.value);
+    tradeFormOrigin = null;
+    tradeFormMoveHint('');
     
     pendingImageBlob = null;
     existingImageFilename = null;
@@ -638,6 +677,7 @@ async function openTradeModal(tradeId = null) {
         document.getElementById('trade-id').value = trade.id;
         window.fpTDate.setDate(trade.date);
         document.getElementById('t-number').value = trade.number;
+        tradeFormOrigin = { id: trade.id, date: trade.date, number: trade.number };
         tfInit(trade);
         document.getElementById('t-notes').value = trade.notes || '';
         
@@ -654,8 +694,7 @@ async function openTradeModal(tradeId = null) {
         document.getElementById('trade-id').value = '';
         btnDeleteTrade.style.display = 'none';
         
-        const todayTrades = appData.trades.filter(t => t.date === datePicker.value);
-        document.getElementById('t-number').value = todayTrades.length + 1;
+        document.getElementById('t-number').value = tradeNextNumber(datePicker.value);
         
         tfInit(null);
         document.getElementById('t-notes').value = '';
@@ -761,7 +800,10 @@ btnSaveTrade.addEventListener('click', async (e) => {
         return;
     }
 
-    const missing = tfValidate();
+    // A quick trade (scalp.js) may be saved before it is complete, for example to move it to
+    // another day: it then stays a quick trade. Everything else needs the required fields.
+    const staysQuick = tfStaysQuick();
+    const missing = staysQuick ? [] : tfValidate();
     if (missing.length) {
         showToast(`Choose: ${missing.join(', ')}`, 'error');
         return;
@@ -773,6 +815,7 @@ btnSaveTrade.addEventListener('click', async (e) => {
     
     // Reviews come from shared links; editing the trade must not drop them
     const previousTrade = appData.trades.find(t => t.id === tradeId);
+    const movedFrom = previousTrade && previousTrade.date !== document.getElementById('t-date').value ? previousTrade.date : '';
 
     let finalImageName = existingImageFilename, shotList;
     if (typeof shotsActive === 'function' && shotsActive()) {
@@ -814,9 +857,14 @@ btnSaveTrade.addEventListener('click', async (e) => {
         // Rule check (rules.js); without the feature an existing copy is kept as is
         ruleChecks: typeof rulesGetTradeChecks === 'function' ? rulesGetTradeChecks(previousTrade) : (previousTrade ? previousTrade.ruleChecks : undefined)
     };
+    if (staysQuick && previousTrade && previousTrade.quick) tradeData.quick = true;
 
     const existingIndex = appData.trades.findIndex(t => t.id === tradeId);
-    if (existingIndex >= 0) {
+    if (existingIndex >= 0 && movedFrom) {
+        // Moved to another day: it comes after the trades already on that day (the list shows file order)
+        appData.trades.splice(existingIndex, 1);
+        appData.trades.push(tradeData);
+    } else if (existingIndex >= 0) {
         appData.trades[existingIndex] = tradeData;
     } else {
         appData.trades.push(tradeData);
@@ -829,6 +877,7 @@ btnSaveTrade.addEventListener('click', async (e) => {
     await renderDashboard();
     
     await autoSave();
+    if (movedFrom) showToast(`Trade moved to ${tradeDayLabel(tradeData.date)}.`, 'success');
     // Save & next in scalping mode (scalp.js): the next trade starts with the same symbol
     if (typeof scalpAfterSave === 'function') scalpAfterSave(tradeData);
     } finally { tradeSaving = false; }

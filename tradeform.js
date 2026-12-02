@@ -69,6 +69,7 @@ function tfInit(trade = null) {
         if (tfState.locations.length) {
             tfState.locPath = { primary: tfState.locations[0].primary, sub1: tfState.locations[0].sub1 };
         }
+        tfState.quick = !!trade.quick; // quick trade (scalp.js): may be saved before it is complete
     } else {
         tfApplySmartDefaults();
     }
@@ -143,16 +144,25 @@ function tfMissing() {
     });
 }
 
+// A quick trade that is not complete yet can still be saved (to change its day, symbol or result):
+// it stays a quick trade until the required fields are filled in
+function tfStaysQuick() {
+    return !!(tfState && tfState.quick) && tfMissing().length > 0;
+}
+
 // Save stays disabled until the minimum is filled in; the hint says what's left
 function tfUpdateSaveState() {
     const btn = document.getElementById('btn-save-trade');
     const hint = document.getElementById('tf-save-hint');
     const missing = tfMissing();
+    const quick = tfStaysQuick();
+    const left = missing.map(f => TF_REQUIRED_LABELS[f]).join(', ');
+    const save = typeof keysAlt === 'function' ? `Save trade (${keysAlt()} S)` : '';
     if (btn) {
-        btn.disabled = missing.length > 0;
-        btn.title = missing.length ? `Still needed: ${missing.map(f => TF_REQUIRED_LABELS[f]).join(', ')}` : (typeof keysAlt === 'function' ? `Save trade (${keysAlt()} S)` : '');
+        btn.disabled = missing.length > 0 && !quick;
+        btn.title = quick ? save : missing.length ? `Still needed: ${left}` : save;
     }
-    if (hint) hint.textContent = missing.length ? `Still needed: ${missing.map(f => TF_REQUIRED_LABELS[f]).join(', ')}` : '';
+    if (hint) hint.textContent = quick ? `Stays a quick trade until you add: ${left}` : missing.length ? `Still needed: ${left}` : '';
     if (typeof scalpSyncSaveNext === 'function') scalpSyncSaveNext(); // Save & next (scalp.js)
 }
 

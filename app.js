@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         defaultDate: todayStr,
         dateFormat: "Y-m-d",
         disableMobile: true,
+        locale: { firstDayOfWeek: 1 }, // Monday first, like the week strip
         onChange: function(selectedDates, dateStr) {
             alignWeekToDate(parseLocalDate(dateStr) || new Date());
             renderDashboard();
@@ -24,7 +25,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     window.fpTDate = flatpickr(document.getElementById('t-date'), {
         dateFormat: "Y-m-d",
-        disableMobile: true
+        disableMobile: true,
+        locale: { firstDayOfWeek: 1 },
+        // Another day in the form = the trade moves there (ui.js)
+        onChange: function(selectedDates, dateStr) { tradeFormDateChanged(dateStr); }
     });
     
     alignWeekToDate(today);

@@ -2497,3 +2497,24 @@ html.annot-feature .shots-thumbs, html.annot-feature .shots-vthumbs { align-item
 .annot-row-badge { position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 100px; border: 2px solid var(--bg-panel); background: #3a3d44; color: #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .annot-row-badge svg { width: 12px; height: 12px; }
 [data-theme="light"] .annot-row-badge { background: #5c6068; }
+
+/* Move trades to another day (scalp.js) and the move note in Add / Edit Trade (ui.js) */
+.scalp-move-btn { margin-left: auto; }
+.scalp-todo + .scalp-move-btn { margin-left: 0; }
+.app-dialog.scalp-move-dialog { width: 460px; gap: 18px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.scalp-move-block { display: flex; flex-direction: column; gap: 8px; }
+.scalp-move-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.scalp-move-label { font-size: 12px; font-weight: 600; color: var(--text-main); }
+.scalp-move-count { font-size: 12px; color: var(--text-muted); }
+.scalp-move-links { margin-left: auto; display: inline-flex; gap: 2px; }
+.scalp-move-links .scalp-q-link { padding: 4px 8px; font-size: 12px; }
+.scalp-move-seq { padding: 4px 0; }
+.scalp-move-seq .scalp-sq { min-width: 30px; height: 28px; font-size: 12px; }
+.scalp-move-seq .scalp-sq[aria-pressed="false"] { background: transparent; color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--border-color); }
+.scalp-move-seq .scalp-sq[aria-pressed="false"]:hover { box-shadow: inset 0 0 0 1px var(--border-hover); }
+.scalp-move-seq .scalp-sq:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scalp-move-seq .scalp-sq.is-quick::before { box-shadow: 0 0 0 2px var(--bg-panel); }
+.scalp-move-hint, .scalp-move-info { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.scalp-move-info:empty { display: none; }
+.scalp-move-dialog .linear-input { width: 100%; box-sizing: border-box; }
+.trade-move-hint { margin: -6px 0 16px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; color: var(--text-muted); background: color-mix(in srgb, var(--accent) 10%, transparent); }

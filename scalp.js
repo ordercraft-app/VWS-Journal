@@ -8,6 +8,8 @@
 //  - Max losses per day (Settings › Journal): a calm message, never blocks.
 //  - Quick trades get "Complete trade" (row tile + button, card pill); saving in the full form completes them.
 //  - Auto-Capture (or Connect window): C in Quick trade and in Add Trade (not while typing).
+//  - Move trades (day bar): the chosen trades of the day go to another day. A quick trade can also be
+//    saved in the full form before it is complete (it stays a quick trade), so its Date can be changed.
 // Data: trade.quick = true (gone once saved in the full form), settings.scalpMode,
 // settings.viewModeBeforeScalp, settings.limits.maxLosses. Nothing to migrate.
 
@@ -128,7 +130,8 @@ function scalpDayBar() {
     const warn = scalpWarning(date);
     bar.innerHTML = `
         <div class="scalp-day-nums"><strong>${ts.length} ${ts.length === 1 ? 'trade' : 'trades'}</strong><span class="scalp-n win">${w} won</span><span class="scalp-n lost">${l} lost</span>${be ? `<span class="scalp-n">${be} break-even</span>` : ''}<span class="scalp-sep" aria-hidden="true"></span><span>${w + l ? Math.round(100 * w / (w + l)) : 0}% won</span>${rulesOn && rated ? `<span>${Math.round(100 * ok / rated)}% rules followed</span>` : ''}
-            ${open.length ? `<span class="scalp-todo"><span>${open.length} quick ${open.length === 1 ? 'trade' : 'trades'} to complete</span><button type="button" class="btn-secondary btn-sm" data-scalp-next>Complete next</button></span>` : ''}</div>
+            ${open.length ? `<span class="scalp-todo"><span>${open.length} quick ${open.length === 1 ? 'trade' : 'trades'} to complete</span><button type="button" class="btn-secondary btn-sm" data-scalp-next>Complete next</button></span>` : ''}
+            <button type="button" class="btn-secondary btn-sm scalp-move-btn" data-scalp-move title="Logged on the wrong day? Move trades of this day to another day">Move trades</button></div>
         <div class="scalp-seq" role="group" aria-label="Trades of the day in order">${ts.map(t => {
             const s = rulesOn ? rulesTradeScore(t) : { no: 0 };
             const label = [`Trade ${t.number}`, t.setup, SCALP_RESULT_LABEL[t.result] || t.result, s.no ? `${s.no} ${s.no === 1 ? 'rule' : 'rules'} broken` : '', t.quick ? 'to complete' : ''].filter(Boolean).join(' · ');
@@ -142,6 +145,153 @@ function scalpDayBar() {
     }));
     const next = bar.querySelector('[data-scalp-next]');
     if (next) next.addEventListener('click', () => scalpComplete(open[0].id));
+    const move = bar.querySelector('[data-scalp-move]');
+    if (move) move.addEventListener('click', () => scalpMoveOpen(date));
+}
+
+// ---------- Move trades to another day ----------
+// The popup lists the trades of the day (all chosen at the start; click to leave one out, Shift-click
+// for a range) and asks for the new day. Moved trades keep everything but their date and number:
+// they get the next free numbers of the new day, in their own order. Undo for 10 seconds.
+const SCALP_MOVE_UNDO_MS = 10000;
+function scalpDayLabel(date) {
+    const d = parseLocalDate(date);
+    return d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '') : String(date || '');
+}
+// Returns what to put back for an undo: { trades: [{ id, date, number }], order: [ids as they were] }
+function scalpMoveTrades(ids, to) {
+    const pick = new Set(ids);
+    const list = appData.trades.filter(t => pick.has(t.id) && t.date !== to).sort((a, b) => scalpTradeKey(a).localeCompare(scalpTradeKey(b)));
+    const taken = appData.trades.filter(t => t.date === to && !pick.has(t.id)).map(t => parseInt(t.number, 10) || 0);
+    let n = taken.length ? Math.max(...taken) : 0;
+    const order = appData.trades.map(t => t.id);
+    const before = list.map(t => {
+        const was = { id: t.id, date: t.date, number: t.number };
+        n += 1;
+        t.date = to;
+        t.number = typeof was.number === 'number' ? n : String(n);
+        return was;
+    });
+    // The list shows the trades in file order: the moved ones come after the trades already on that day
+    if (list.length) { const moved = new Set(list); appData.trades = appData.trades.filter(t => !moved.has(t)).concat(list); }
+    return { trades: before, order };
+}
+function scalpMoveUndo(before) {
+    let back = 0;
+    before.trades.forEach(b => { const t = appData.trades.find(x => x.id === b.id); if (t) { t.date = b.date; t.number = b.number; back++; } });
+    const at = id => { const i = before.order.indexOf(id); return i < 0 ? before.order.length : i; };
+    appData.trades = appData.trades.map((t, i) => ({ t, i })).sort((a, b) => (at(a.t.id) - at(b.t.id)) || (a.i - b.i)).map(x => x.t);
+    return back;
+}
+async function scalpShowDay(date) {
+    if (window.fpDatePicker) window.fpDatePicker.setDate(date);
+    alignWeekToDate(parseLocalDate(date) || new Date());
+    await renderDashboard();
+}
+function scalpMoveOpen(from) {
+    if (document.getElementById('scalp-move') || document.getElementById('app-dialog')) return;
+    const ts = scalpDayTrades(from); if (!ts.length) return;
+    const chosen = new Set(ts.map(t => t.id));
+    let to = '', last = -1, picker = null, release = null;
+    const tag = r => r === 'WIN' ? 'win' : r === 'LOST' ? 'lost' : 'be';
+    const overlay = document.createElement('div');
+    overlay.id = 'scalp-move'; overlay.className = 'app-dialog-overlay';
+    overlay.innerHTML = `
+        <div class="app-dialog scalp-move-dialog" role="dialog" aria-modal="true" aria-labelledby="scalp-move-title" aria-describedby="scalp-move-text">
+            <div class="app-dialog-copy">
+                <h2 id="scalp-move-title">Move trades to another day</h2>
+                <p id="scalp-move-text">Logged on the wrong day? Choose the trades of ${escapeHTML(scalpDayLabel(from))} and their new day. Only the date and the trade number change.</p>
+            </div>
+            <div class="scalp-move-block">
+                <div class="scalp-move-head"><span class="scalp-move-label" id="scalp-move-pick">Trades to move</span><span class="scalp-move-count" data-move-count></span>
+                    ${ts.length > 1 ? '<span class="scalp-move-links"><button type="button" class="scalp-q-link" data-move-all>All</button><button type="button" class="scalp-q-link" data-move-none>None</button></span>' : ''}</div>
+                <div class="scalp-seq scalp-move-seq" role="group" aria-labelledby="scalp-move-pick">${ts.map((t, i) => {
+                    const label = [`Trade ${t.number}`, t.symbol, t.setup, SCALP_RESULT_LABEL[t.result] || t.result, t.quick ? 'quick trade' : ''].filter(Boolean).join(' · ');
+                    return `<button type="button" class="scalp-sq ${tag(t.result)}${t.quick ? ' is-quick' : ''}" data-move-trade="${escapeHTML(t.id)}" data-move-index="${i}" aria-pressed="true" title="${escapeHTML(label)}" aria-label="${escapeHTML(label)}">${escapeHTML(String(t.number || ''))}</button>`;
+                }).join('')}</div>
+                ${ts.length > 2 ? '<p class="scalp-move-hint">Click a trade to leave it where it is. Shift-click takes a whole range.</p>' : ''}
+            </div>
+            <div class="scalp-move-block">
+                <label class="scalp-move-label" for="scalp-move-date">New day</label>
+                <input type="text" id="scalp-move-date" class="linear-input" placeholder="Choose a day" autocomplete="off">
+            </div>
+            <p class="scalp-move-info" data-move-info role="status"></p>
+            <div class="app-dialog-actions">
+                <button type="button" class="btn-secondary" data-move-cancel>Cancel</button>
+                <button type="button" class="btn-primary" data-move-go disabled>Move trades</button>
+            </div>
+        </div>`;
+    const box = overlay.querySelector('.scalp-move-dialog'), go = overlay.querySelector('[data-move-go]');
+    const sync = () => {
+        const n = chosen.size;
+        overlay.querySelectorAll('[data-move-trade]').forEach(b => b.setAttribute('aria-pressed', String(chosen.has(b.dataset.moveTrade))));
+        overlay.querySelector('[data-move-count]').textContent = `${n} of ${ts.length}`;
+        const info = overlay.querySelector('[data-move-info]');
+        const ready = n > 0 && !!to && to !== from;
+        go.disabled = !ready;
+        go.textContent = n ? `Move ${n} ${n === 1 ? 'trade' : 'trades'}` : 'Move trades';
+        if (!n) info.textContent = 'Choose at least one trade.';
+        else if (!to) info.textContent = '';
+        else if (to === from) info.textContent = 'That is the day they are on now. Choose another day.';
+        else {
+            const there = appData.trades.filter(t => t.date === to).map(t => parseInt(t.number, 10) || 0);
+            const first = (there.length ? Math.max(...there) : 0) + 1;
+            const nums = n === 1 ? `trade ${first}` : `trades ${first} to ${first + n - 1}`;
+            info.textContent = there.length
+                ? `${scalpDayLabel(to)} already has ${there.length} ${there.length === 1 ? 'trade' : 'trades'}. The moved ${n === 1 ? 'one comes' : 'ones come'} after ${there.length === 1 ? 'it' : 'them'} as ${nums}.`
+                : `${scalpDayLabel(to)} has no trades yet. ${n === 1 ? 'The moved one becomes' : 'The moved ones become'} ${nums}.`;
+        }
+    };
+    const close = () => {
+        if (picker) { try { picker.destroy(); } catch (e) {} picker = null; }
+        overlay.remove();
+        if (release) { const r = release; release = null; r(); }
+    };
+    const run = async () => {
+        if (go.disabled) return;
+        const ids = [...chosen];
+        close();
+        const before = scalpMoveTrades(ids, to), count = before.trades.length;
+        if (!count) return;
+        await scalpShowDay(to);
+        await autoSave();
+        showToast(`${count} ${count === 1 ? 'trade' : 'trades'} moved to ${scalpDayLabel(to)}.`, 'success', {
+            duration: SCALP_MOVE_UNDO_MS,
+            action: { label: 'Undo', onClick: async () => {
+                const back = scalpMoveUndo(before);
+                if (!back) return;
+                await scalpShowDay(from);
+                await autoSave();
+                showToast(back === 1 ? 'Trade moved back.' : `${back} trades moved back.`, 'success');
+            } }
+        });
+    };
+    overlay.addEventListener('mousedown', e => { if (e.target === overlay) close(); });
+    overlay.querySelector('[data-move-cancel]').addEventListener('click', close);
+    go.addEventListener('click', run);
+    overlay.querySelectorAll('[data-move-trade]').forEach(b => b.addEventListener('click', e => {
+        const i = Number(b.dataset.moveIndex), on = !chosen.has(b.dataset.moveTrade);
+        const range = e.shiftKey && last >= 0 ? [Math.min(last, i), Math.max(last, i)] : [i, i];
+        for (let k = range[0]; k <= range[1]; k++) { if (on) chosen.add(ts[k].id); else chosen.delete(ts[k].id); }
+        last = i;
+        sync();
+    }));
+    const all = overlay.querySelector('[data-move-all]'), none = overlay.querySelector('[data-move-none]');
+    if (all) all.addEventListener('click', () => { ts.forEach(t => chosen.add(t.id)); last = -1; sync(); });
+    if (none) none.addEventListener('click', () => { chosen.clear(); last = -1; sync(); });
+    document.body.appendChild(overlay);
+    if (typeof flatpickr === 'function') {
+        picker = flatpickr(overlay.querySelector('#scalp-move-date'), {
+            dateFormat: 'Y-m-d', disableMobile: true, locale: { firstDayOfWeek: 1 },
+            onChange: (dates, str) => { to = str; sync(); }
+        });
+    }
+    sync();
+    release = appDialogTrap(box, {
+        onEscape: close,
+        onEnter: e => { if (e.target && e.target.closest && e.target.closest('button')) return false; run(); },
+        initialFocus: box
+    });
 }
 
 // ---------- quick trades in the list: Complete trade ----------
@@ -183,7 +333,7 @@ async function scalpComplete(id) {
     const left = appData.trades.filter(x => x.date === t.date && x.quick).length;
     let n = document.getElementById('scalp-complete-note');
     if (!n) { n = document.createElement('div'); n.id = 'scalp-complete-note'; n.className = 'scalp-note is-complete'; body.prepend(n); }
-    n.innerHTML = `${SCALP_ICONS.bolt}<span><strong>Complete this quick trade.</strong> Add the market condition and location, and anything else you want: evidence, psychology, notes or a screenshot. Saving marks it complete.${left > 1 ? ` <span class="scalp-left">${left - 1} more to complete on this day.</span>` : ''}</span>`;
+    n.innerHTML = `${SCALP_ICONS.bolt}<span><strong>Complete this quick trade.</strong> Add the market condition and location, and anything else you want: evidence, psychology, notes or a screenshot. Saving with both marks it complete; without them it stays a quick trade.${left > 1 ? ` <span class="scalp-left">${left - 1} more to complete on this day.</span>` : ''}</span>`;
 }
 
 // Called at the end of every renderDashboard()

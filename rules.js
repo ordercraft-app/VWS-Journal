@@ -1033,7 +1033,7 @@ document.addEventListener('keydown', e => {
     if (!modal || !modal.classList.contains('active')) return;
 
     // Alt+S with required fields missing: go back to the Trade tab so the hints are visible
-    if (!rulesInline() && e.altKey && e.code === 'KeyS' && typeof tfMissing === 'function' && tfMissing().length) {
+    if (!rulesInline() && e.altKey && e.code === 'KeyS' && typeof tfMissing === 'function' && tfMissing().length && !(typeof tfStaysQuick === 'function' && tfStaysQuick())) {
         rulesSetFormTab('trade');
         return;
     }
