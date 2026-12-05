@@ -625,7 +625,7 @@ function scalpQuickOpen() {
             return;
         }
         if (e.altKey || e.ctrlKey || e.metaKey) return;
-        if (k === 'c' || k === 'C') { e.preventDefault(); scalpQuickCapture(); return; } // C = Auto-Capture (or connect the window)
+        if (k === 'c' || k === 'C') { e.preventDefault(); scalpQuickCapture(); return; } // C = Auto-Capture (or only connect the window, the first time)
         const set = (f, v) => { e.preventDefault(); q[f] = v; scalpQuickRender(); };
         const dirs = appData.settings.direction || [];
         if (k === 'ArrowUp' && dirs.includes('Long')) return set('direction', 'Long');
@@ -692,7 +692,16 @@ async function scalpQuickCapture() {
     const c = scalpCaptureState(); if (!c.supported) return;
     scalpCapturing = true;
     try {
-        if (!c.connected) { await connectScreenshotWindow(); if (!scalpQ) return; scalpQuickRender(); if (!scalpCaptureState().connected) return; }
+        // Not connected yet: only connect. The first screenshot is taken when the trader asks for it (C or Auto-Capture),
+        // so there is no unwanted picture of the moment of connecting to remove afterwards.
+        if (!c.connected) {
+            await connectScreenshotWindow();
+            if (!scalpQ) return;
+            scalpQuickRender();
+            const box = document.getElementById('scalp-q-dialog'), cap = box && box.querySelector('[data-scalp-capture]');
+            if (cap) try { cap.focus({ preventScroll: true }); } catch (e) { /* the keys still work on the popup */ }
+            return;
+        }
         const canvas = await captureConnectedWindow();
         const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', 0.9));
         if (!blob) throw new Error('Could not create the image');

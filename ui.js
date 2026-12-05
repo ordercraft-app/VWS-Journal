@@ -1229,7 +1229,7 @@ async function connectScreenshotWindow() {
         if (currentSettingsTab === 'screenshot') renderSettingsUI();
         updateScreenshotBanner();
         hideScreenshotPromo();
-        showToast('Window connected successfully!', 'success');
+        showToast('Window connected. Use Auto-Capture (C) when you want a screenshot.', 'success');
     } catch (err) {
         console.error("Screen share error:", err);
     }
