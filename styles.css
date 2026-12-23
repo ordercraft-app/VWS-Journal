@@ -2583,6 +2583,11 @@ html.annot-feature .shots-thumbs, html.annot-feature .shots-vthumbs { align-item
 .ev-next { background: var(--bg-panel); border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
 .ev-kicker { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
 .ev-next-main strong { font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+.ev-next-list { display: flex; flex-direction: column; gap: 8px; }
+.ev-next-item { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.ev-next-item .ev-short { margin: 0; align-self: center; }
+.ev-next-item strong { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.ev-next-item span { font-size: 14px; color: var(--text-muted); }
 .ev-next-when { font-size: 14px; color: var(--text-muted); }
 .ev-next-when b { color: var(--text-main); font-weight: 600; }
 .ev-countdown { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ev-high-text); background: var(--ev-high-bg); padding: 5px 10px; border-radius: 100px; align-self: flex-start; font-variant-numeric: tabular-nums; }
@@ -2606,8 +2611,9 @@ html.annot-feature .shots-thumbs, html.annot-feature .shots-vthumbs { align-item
 .ev-empty { display: block; color: var(--text-muted); }
 .ev-day b { display: block; font-weight: 600; }
 .ev-day span { color: var(--text-muted); font-size: 12px; }
-.ev-name-grid { display: grid; grid-template-columns: 52px 1fr; align-items: start; }
-.ev-short { display: inline-block; min-width: 40px; margin: 1px 8px 0 0; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 600; text-align: center; background: var(--ev-high-bg); color: var(--ev-high-text); }
+.ev-name-grid { display: grid; grid-template-columns: 64px 1fr; column-gap: 10px; align-items: start; }
+.ev-name-grid .ev-short { margin: 1px 0 0; width: 100%; }  /* same width for every label in the list */
+.ev-short { display: inline-block; box-sizing: border-box; min-width: 44px; margin: 1px 8px 0 0; padding: 2px 7px; line-height: 1.35; white-space: nowrap; border-radius: 5px; font-size: 11px; font-weight: 600; text-align: center; background: var(--ev-high-bg); color: var(--ev-high-text); }
 .ev-short.is-hours { background: transparent; box-shadow: inset 0 0 0 1px var(--text-muted); color: var(--text-main); }
 .ev-dst { display: flex; gap: 10px; align-items: center; margin: 0 20px 10px; padding: 10px 14px; border-radius: 12px; font-size: 12.5px; color: var(--text-muted); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .ev-dst b { color: var(--text-main); font-weight: 600; }

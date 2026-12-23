@@ -341,13 +341,18 @@ function calRenderPage() {
     const byWeek = Object.fromEntries(weekList.map(w => [w, []]));
     calItems.forEach(e => { const w = calWeekStart(e.localDate); if (byWeek[w]) byWeek[w].push(e); });
     const next = calItems.find(e => !e.hours && e.at && e.at > Date.now());
+    // Releases at the same moment as the next one show together (e.g. GDP and PCE at 08:30 NY)
+    const group = next ? calItems.filter(e => !e.hours && e.at && e.at.getTime() === next.at.getTime()) : [];
     const wkLabel = s => { const [y, m, d] = s.split('-').map(Number), a = new Date(y, m - 1, d), b = new Date(y, m - 1, d + 6); return `${a.getDate()}${a.getMonth() !== b.getMonth() ? ' ' + a.toLocaleDateString('en-GB', { month: 'short' }) : ''} – ${b.getDate()} ${b.toLocaleDateString('en-GB', { month: 'short' })}`; };
     const zone = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'your time zone').replace(/_/g, ' ');
     const on = calOnDashboard();
     v.innerHTML = `
         <div class="ev-head"><div><h1>Economic calendar</h1><p>Scheduled US releases that move NQ and ES. Times are in your time zone (${calEsc(zone)}), with New York (NY) time in grey.</p></div></div>
-        ${next ? `<div class="ev-next"><span class="ev-kicker">Next release</span><div class="ev-next-main"><strong>${calEsc(next.name)}</strong></div>
-            <div class="ev-next-when"><b>${calDayLabel(next.localDate, { weekday: 'long', day: 'numeric', month: 'long' })} · ${calLocalTime(next.at)}</b> · ${calEsc(next.et)} New York${next.detail ? ' · ' + calEsc(next.detail) : ''}</div>
+        ${next ? `<div class="ev-next${group.length > 1 ? ' is-group' : ''}"><span class="ev-kicker">${group.length > 1 ? `Next releases · ${group.length} at the same time` : 'Next release'}</span>
+            ${group.length > 1
+                ? `<div class="ev-next-list">${group.map(e => `<div class="ev-next-item"><b class="ev-short">${calEsc(e.short)}</b><strong>${calEsc(e.name)}</strong>${calShortDetail(e) ? `<span>${calEsc(calShortDetail(e))}</span>` : ''}</div>`).join('')}</div>`
+                : `<div class="ev-next-main"><strong>${calEsc(next.name)}</strong></div>`}
+            <div class="ev-next-when"><b>${calDayLabel(next.localDate, { weekday: 'long', day: 'numeric', month: 'long' })} · ${calLocalTime(next.at)}</b> · ${calEsc(next.et)} New York${group.length === 1 && next.detail ? ' · ' + calEsc(next.detail) : ''}</div>
             <span class="ev-countdown">${CAL_ICON.clock}<span data-ev-count data-ev-id="${calEsc(next.id)}">${calUntil(next)}</span></span></div>` : ''}
         <div class="ev-filters"><span class="ev-included">Included: <b>FOMC</b> rate decision · <b>CPI</b> · <b>NFP</b> · <b>PCE</b> · <b>GDP</b>, and the days NQ and ES are <b>closed</b> or <b>close early</b>.</span>
             <span class="ev-spacer"></span>
