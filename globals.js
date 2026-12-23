@@ -12,6 +12,7 @@ const FEATURES = {
     switchTrades: { on: true, date: 'December 2026' },  // Improvement: switch between trades inside Edit Trade + move trades to another day (scalp.js); What's new shows it as “Improved”
     tags: { on: true, date: 'November 2026' },  // Improvement: add / rename / remove tags from Add Trade (tags.js); What's new shows it as “Improved”
     streamdeck: { on: true, date: 'November 2026', youtube: 'Ar_a4UGm6vE' },  // Stream Deck icon pack release + Stream Deck page (streamdeck.js); youtube = id of the icon-pack video
+    calendar: { on: false, date: 'December 2026', youtube: '' },  // Economic calendar: page + week labels + banner (calendar.js); test with ?calendar=on
     annotate: { on: false, date: '', youtube: '' }  // Screenshot annotations: drawing tools on the large screenshot (annotate.js); test with ?annotate=on
 };
 

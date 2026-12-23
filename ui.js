@@ -345,6 +345,7 @@ function switchSettingsTab(tab) {
 
 async function renderDashboard() {
     renderWeeklyCalendar();
+    if (typeof calAfterWeek === 'function') calAfterWeek(); // economic calendar: week labels + banner (calendar.js)
 
     // Direction-aware motion: compare with what was shown before
     const renderDate = datePicker.value;

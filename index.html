@@ -52,8 +52,8 @@
         "creator": { "@type": "Organization", "name": "Order Craft", "url": "https://marketplace.elgato.com/@ordercraft" }
     }
     </script>
-    <link rel="stylesheet" href="styles.css?v=2026-12-05a">
-    <link rel="stylesheet" href="landing.css?v=2026-12-05a">
+    <link rel="stylesheet" href="styles.css?v=2026-12-22a">
+    <link rel="stylesheet" href="landing.css?v=2026-12-22a">
     <script>
         // Returning users: hide the welcome page before the first paint (gate.js decides for real)
         // ?landing=on / ?landing=off: always show the welcome page in this browser, also with a journal (for checking the page)
@@ -378,6 +378,10 @@
                 <button class="btn-icon" id="btn-nav-stats" title="My Stats">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
                 </button>
+                <!-- Economic calendar: only with FEATURES.calendar on (calendar.js removes it otherwise) -->
+                <button class="btn-icon" id="btn-nav-calendar" title="Economic calendar" aria-label="Economic calendar">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+                </button>
                 <button class="btn-icon" id="btn-nav-settings" title="Settings">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                 </button>
@@ -588,7 +592,7 @@
                                 <svg class="faq-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
                             </div>
                             <div class="faq-answer">
-                                <p>Yes, your data is <strong>100% safe and private</strong>. This app runs entirely in your browser and does not use any cloud databases or external servers. All your trades, settings, and screenshots are saved directly to the local folder you selected on your own hard drive. Nobody else has access to it.</p>
+                                <p>Yes, your data is <strong>100% safe and private</strong>. This app runs entirely in your browser and does not use any cloud databases. All your trades, settings, and screenshots are saved directly to the local folder you selected on your own hard drive. Nobody else has access to it. The app only talks to our server (api.vwsjournal.com) for things that need it: a review link when you share trades, checking a setup-rules code, and the dates of the economic calendar. Nothing from your journal is sent for the calendar.</p>
                             </div>
                         </div>
 
@@ -987,6 +991,7 @@
 
                 <!-- Stream Deck View (streamdeck.js fills it) -->
                 <section id="view-streamdeck" class="view" aria-label="Stream Deck"></section>
+                <section id="view-calendar" class="view" aria-label="Economic calendar"></section>
             </main>
         </div>
     </div>
@@ -1112,28 +1117,29 @@
     </div>
 
     <!-- ?v=: raised with every update, so browsers load the new files instead of a cached mix -->
-    <script defer src="globals.js?v=2026-12-05a"></script>
-    <script defer src="storage.js?v=2026-12-05a"></script>
-    <script defer src="ui.js?v=2026-12-05a"></script>
-    <script defer src="tags.js?v=2026-12-05a"></script>
-    <script defer src="ui-settings.js?v=2026-12-05a"></script>
-    <script defer src="tradeform.js?v=2026-12-05a"></script>
-    <script defer src="share.js?v=2026-12-05a"></script>
-    <script defer src="customcharts.js?v=2026-12-05a"></script>
-    <script defer src="gate.js?v=2026-12-05a"></script>
-    <script defer src="charts.js?v=2026-12-05a"></script>
-    <script defer src="rules.js?v=2026-12-05a"></script>
-    <script defer src="rules-settings.js?v=2026-12-05a"></script>
-    <script defer src="rules-stats.js?v=2026-12-05a"></script>
-    <script defer src="system.js?v=2026-12-05a"></script>
-    <script defer src="backup.js?v=2026-12-05a"></script>
-    <script defer src="scalp.js?v=2026-12-05a"></script>
-    <script defer src="shots.js?v=2026-12-05a"></script>
-    <script defer src="annotate.js?v=2026-12-05a"></script>
-    <script defer src="streamdeck.js?v=2026-12-05a"></script>
-    <script defer src="releases.js?v=2026-12-05a"></script>
-    <script defer src="update.js?v=2026-12-05a"></script>
-    <script defer src="app.js?v=2026-12-05a"></script>
+    <script defer src="globals.js?v=2026-12-22a"></script>
+    <script defer src="storage.js?v=2026-12-22a"></script>
+    <script defer src="ui.js?v=2026-12-22a"></script>
+    <script defer src="tags.js?v=2026-12-22a"></script>
+    <script defer src="ui-settings.js?v=2026-12-22a"></script>
+    <script defer src="tradeform.js?v=2026-12-22a"></script>
+    <script defer src="share.js?v=2026-12-22a"></script>
+    <script defer src="customcharts.js?v=2026-12-22a"></script>
+    <script defer src="gate.js?v=2026-12-22a"></script>
+    <script defer src="charts.js?v=2026-12-22a"></script>
+    <script defer src="rules.js?v=2026-12-22a"></script>
+    <script defer src="rules-settings.js?v=2026-12-22a"></script>
+    <script defer src="rules-stats.js?v=2026-12-22a"></script>
+    <script defer src="system.js?v=2026-12-22a"></script>
+    <script defer src="backup.js?v=2026-12-22a"></script>
+    <script defer src="scalp.js?v=2026-12-22a"></script>
+    <script defer src="shots.js?v=2026-12-22a"></script>
+    <script defer src="annotate.js?v=2026-12-22a"></script>
+    <script defer src="streamdeck.js?v=2026-12-22a"></script>
+    <script defer src="calendar.js?v=2026-12-22a"></script>
+    <script defer src="releases.js?v=2026-12-22a"></script>
+    <script defer src="update.js?v=2026-12-22a"></script>
+    <script defer src="app.js?v=2026-12-22a"></script>
     <!-- Cloudflare Web Analytics: anonymous visit counts, no cookies -->
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "baddce6ef01f4359ab4f8c4395db3e00"}'></script>
     <!-- End Cloudflare Web Analytics -->

@@ -12,6 +12,25 @@
 const RELEASE_ALT = /Mac|iPhone|iPad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '') ? 'Option' : 'Alt';
 const RELEASES = [
     {
+        id: 'economic-calendar',
+        on: () => typeof calFeatureOn !== 'undefined' && calFeatureOn,
+        date: FEATURES.calendar ? FEATURES.calendar.date : '',
+        youtube: FEATURES.calendar ? FEATURES.calendar.youtube : '',
+        icon: 'calendar',
+        title: 'Economic calendar',
+        summary: 'FOMC, CPI, NFP, PCE and GDP in your week, plus the days NQ and ES close early.',
+        image: 'releases/economic-calendar.webp',
+        intro: 'Know when the big US news hits before you trade. The dates come from the official sources and update by themselves.',
+        points: [
+            ['calendar', 'Labels in your week', 'A small label on the days with big news. Hover a day for the times.'],
+            ['zap', 'A banner on the day', 'What comes out today, in your own time, with a countdown.'],
+            ['check', 'Market days too', 'The days NQ and ES are closed or close early.'],
+            ['list', 'Its own page', 'This week and next week, under My Stats in the sidebar.']
+        ],
+        cta: 'Open the calendar',
+        go: () => { if (typeof calOpen === 'function') calOpen(); }
+    },
+    {
         id: 'switch-trades',
         kind: 'improvement', // shows “Improved” instead of “New”, no video
         // The row belongs to the day bar release, so it follows that switch too
@@ -175,6 +194,7 @@ const RELEASES = [
 ];
 
 const RELEASE_ICONS = {
+    calendar: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
     deck: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><g fill="currentColor" stroke="none"><rect x="5" y="7.9" width="2.8" height="2.8" rx=".6"/><rect x="10.6" y="7.9" width="2.8" height="2.8" rx=".6"/><rect x="16.2" y="7.9" width="2.8" height="2.8" rx=".6"/><rect x="5" y="13.3" width="2.8" height="2.8" rx=".6"/><rect x="10.6" y="13.3" width="2.8" height="2.8" rx=".6"/><rect x="16.2" y="13.3" width="2.8" height="2.8" rx=".6"/></g></svg>',
     ext: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
     tag: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
